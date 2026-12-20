@@ -7,9 +7,9 @@ group = "me.rainma22.Raymond"
 application.mainClass = group + "." + "Main"
 
 version = "1.0-SNAPSHOT"
-String jdaVersion = "6.7.+"
-String newPipeVer = "v0.26.+"
-String jdaveVer = "0.1.+"
+String jdaVersion = "6.8.+"
+String newPipeVer = "v0.27.+"
+String jdaveVer = "0.1.8"
 repositories {
     mavenCentral()
     maven { url "https://jitpack.io" }
@@ -21,6 +21,7 @@ dependencies {
     implementation 'org.apache.commons:commons-lang3:3.18.0'
     implementation 'org.json:json:20240303'
     implementation("club.minnced:jdave-api:$jdaveVer")
+    implementation("ch.qos.logback:logback-classic:1.5.6")
 
     // Compiled natives for libdave for the specified platform
     implementation("club.minnced:jdave-native-linux-x86-64:$jdaveVer")
