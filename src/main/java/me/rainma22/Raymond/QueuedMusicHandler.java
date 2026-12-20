@@ -1,7 +1,7 @@
 package me.rainma22.Raymond;
 
-import me.rainma22.Raymond.dataprovider.ffmpeginstance.CachedFFmpegInstance;
-import me.rainma22.Raymond.dataprovider.s16beProviderInstance;
+import me.rainma22.Raymond.dataprovider.ProviderInstance;
+import me.rainma22.Raymond.dataprovider.ffmpeginstance.CachedOggOpusFFmpegInstance;
 import net.dv8tion.jda.api.audio.AudioSendHandler;
 import net.dv8tion.jda.api.entities.channel.concrete.TextChannel;
 import net.dv8tion.jda.api.entities.channel.concrete.VoiceChannel;
@@ -32,6 +32,7 @@ public class QueuedMusicHandler implements AudioSendHandler {
 
     private static final int SAMPLE_SIZE = 3840;
     private static final String NEXT_SONG_MSG = "Song Done, loading next song: %s";
+    private static final String NO_MORE_SONG_MSG = "No More Song in Queue";
     private static final String QUEUE_CLEARED_MSG = "Queue has been cleared.";
     private static final String SONG_ERR = "Encountered an Exception while loading song: %s";
     private static final String NEXT_SONG_ERR = "Encountered an Exception while loading next song: %s";
@@ -40,7 +41,7 @@ public class QueuedMusicHandler implements AudioSendHandler {
 
     private String preferredEncoding;
     private final LinkedBlockingQueue<URL> songQueue;
-    private LazyInitializer<StreamingService> serviceInitializer = new LazyInitializer<>(){
+    private LazyInitializer<StreamingService> serviceInitializer = new LazyInitializer<>() {
         @Override
         public StreamingService get() throws ConcurrentException {
             try {
@@ -54,7 +55,7 @@ public class QueuedMusicHandler implements AudioSendHandler {
     private final VoiceChannel voiceChannel;
     private final TextChannel originChannel;
     private Debugger debug;
-    private s16beProviderInstance providerInstance;
+    private ProviderInstance providerInstance;
     private GlobalOptions globals;
     private float volume = 1f;
     private byte[] nextData;
@@ -85,16 +86,18 @@ public class QueuedMusicHandler implements AudioSendHandler {
         providerInstance = null;
     }
 
-    private Optional<AudioStream> tryFindAudioStream(StreamExtractor extractor) throws IOException, ExtractionException{
+    private Optional<AudioStream> tryFindAudioStream(StreamExtractor extractor)
+            throws IOException, ExtractionException {
         var astreams = extractor.getAudioStreams();
         Function<AudioStream, Double> valueof = (as) -> Math.abs(as.getAverageBitrate() - preferredBitrate);
-        if(astreams.isEmpty()) return Optional.empty();
+        if (astreams.isEmpty())
+            return Optional.empty();
         return astreams.stream()
-                        .peek(stream -> {
-                            debug.log(stream.getCodec());
-                        })
-                        .filter((as) -> as.getCodec().equals(preferredEncoding))
-                        .min(Comparator.comparingDouble(valueof::apply));
+                .peek(stream -> {
+                    debug.log(stream.getCodec());
+                })
+                .filter((as) -> as.getCodec().equals(preferredEncoding))
+                .min(Comparator.comparingDouble(valueof::apply));
     }
 
     private void loadURL(URL url) throws ExtractionException, IOException {
@@ -111,11 +114,12 @@ public class QueuedMusicHandler implements AudioSendHandler {
 
                 Stream stream = tryFindAudioStream(extractor).orElse(null);
                 if (stream == null) {
-                    Debugger.getInstance().log("Unable to find" + preferredEncoding + " Audio stream, trying to fall back to video stream");
+                    Debugger.getInstance().log("Unable to find" + preferredEncoding
+                            + " Audio stream, trying to fall back to video stream");
                     var vstreams = extractor.getVideoStreams();
-                    if(vstreams == null || vstreams.isEmpty()){
+                    if (vstreams == null || vstreams.isEmpty()) {
                         String msg = "No stream available!";
-                        throw new IOException(msg);                    
+                        throw new IOException(msg);
                     } else {
                         stream = vstreams.getFirst();
                     }
@@ -132,12 +136,10 @@ public class QueuedMusicHandler implements AudioSendHandler {
                         }
                     }
                 }
-                if(stream instanceof AudioStream && ((AudioStream) stream).getCodec().equalsIgnoreCase("opus")){
-
-                }
-                providerInstance = new CachedFFmpegInstance(contentURL, SAMPLE_SIZE, startTime);
+                providerInstance = new CachedOggOpusFFmpegInstance(contentURL, startTime);
                 providerInstance.setVolume(volume);
-                //FFMpeg convert to stereo, 48k sample rate, 16bit Big endian PCM audio and pipe back?
+                // FFMpeg convert to stereo, 48k sample rate, 16bit Big endian PCM audio and
+                // pipe back?
                 return true;
             } catch (IOException | ExtractionException | ConcurrentException e) {
                 return false;
@@ -179,11 +181,15 @@ public class QueuedMusicHandler implements AudioSendHandler {
      * @return the current URL playing if the URL is valid, else return null
      */
     public URL loadNextSong() {
-        songQueue.poll(); //remove playing url from queue
+        songQueue.poll(); // remove playing url from queue
         URL nextUrl = songQueue.peek();
         try {
             loadURL(nextUrl);
-            originChannel.sendMessage(String.format(NEXT_SONG_MSG, songQueue.peek())).queue();
+            if (songQueue.isEmpty()) {
+                originChannel.sendMessage(NO_MORE_SONG_MSG).queue();
+            } else {
+                originChannel.sendMessage(String.format(NEXT_SONG_MSG, songQueue.peek())).queue();
+            }
         } catch (Exception e) {
             originChannel.sendMessage(
                     String.format(NEXT_SONG_ERR, e.getMessage())).queue();
@@ -210,7 +216,7 @@ public class QueuedMusicHandler implements AudioSendHandler {
                 return true;
             }
             loadNextSong();
-            return canProvide(); //refresh to see if song can be provided
+            return canProvide(); // refresh to see if song can be provided
         } catch (Exception e) {
             originChannel.sendMessage(
                     String.format(SONG_ERR, StringUtils.join(e.getStackTrace(), "\n"))).queue();
@@ -220,8 +226,8 @@ public class QueuedMusicHandler implements AudioSendHandler {
 
     @Override
     public ByteBuffer provide20MsAudio() {
-        //0.02 second
-        //48000 samples/channel/seconds * 0.02 seconds/20 ms = 960 samples/20ms
+        // 0.02 second
+        // 48000 samples/channel/seconds * 0.02 seconds/20 ms = 960 samples/20ms
         // * 2 bytes/sample * 2 channel = 3840 bytes/2 channel/20ms
         return ByteBuffer.wrap(nextData);
     }
