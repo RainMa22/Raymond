@@ -36,7 +36,7 @@ public class Main {
                         new AudioModuleConfig()
                                 .withDaveSessionFactory(new JDaveSessionFactory())
                 //                        not importing so many Native Libraries... yet.
-                //                        .withAudioSendFactort(new NativeAudioSendFactory())
+                //                        .withAudioSendFactory(new NativeAudioSendFactory())
                 )
                 .addEventListeners(new MusicBot())
                 .build();
