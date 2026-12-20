@@ -15,8 +15,6 @@ public class Main {
 
     public static void main(String[] arguments) throws Exception {
         GlobalOptions globalOptions = GlobalOptions.getGlobalOptions();
-//        File secret = new File("secret");
-//        BOT_TOKEN = new String(new FileInputStream(secret).readAllBytes(), StandardCharsets.UTF_8);
         BOT_TOKEN = globalOptions.getAPIKey();
         if (BOT_TOKEN.isEmpty()) {
             System.err.printf("\nAPI KEY not set! Please specify it in: %s!\n",
@@ -24,7 +22,6 @@ public class Main {
             System.exit(-1);
         }
         //load settings
-//        FFmpegInstance.setFfmpegPath("G:\\ffmpeg\\bin\\ffmpeg.exe");
         FFmpegInstance.setFfmpegPath(
                 globalOptions.getFFmpegPath());
 
@@ -36,7 +33,7 @@ public class Main {
                         new AudioModuleConfig()
                                 .withDaveSessionFactory(new JDaveSessionFactory())
                 //                        not importing so many Native Libraries... yet.
-                //                        .withAudioSendFactort(new NativeAudioSendFactory())
+                //                        .withAudioSendFactory(new NativeAudioSendFactory())
                 )
                 .addEventListeners(new MusicBot())
                 .build();
