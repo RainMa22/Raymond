@@ -65,7 +65,6 @@ public class GuildOptions extends HashMap<String, JSONObject> {
         forEach((key, val) -> {
             if(val.getFloat("volume") != 1f) settings.put(key, val);
         });
-        settings.put("default", BLANK_JSON);
         OutputStreamWriter writer = new OutputStreamWriter(new FileOutputStream(out));
         settings.write(writer);
         writer.flush();
