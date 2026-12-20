@@ -26,9 +26,6 @@ public class CachedInstance extends ProviderInstance {
 
     public CachedInstance(ProviderInstance instance, int frameSize, float startSecond) {
         super(instance.isOpus);
-        if (instance == null) {
-            throw new IllegalArgumentException("instance must not be null");
-        }
         this.instance = instance;
         this.frameSize = frameSize;
         int cacheSize = GlobalOptions.getGlobalOptions().getCacheSize();

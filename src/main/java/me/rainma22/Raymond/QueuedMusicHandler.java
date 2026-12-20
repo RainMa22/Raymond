@@ -103,15 +103,12 @@ public class QueuedMusicHandler implements AudioSendHandler {
             return;
         }
         manager.openAudioConnection(voiceChannel);
-
-        Function<AudioStream, Double> valueof = (as) -> Math.abs(as.getAverageBitrate() - preferredBitrate);
-
         RetryUtils.RetryingTask loadAudio = () -> {
             try {
                 var service = serviceInitializer.get();
                 YoutubeStreamExtractor extractor = (YoutubeStreamExtractor) service.getStreamExtractor(url.toString());
                 extractor.fetchPage();
-                
+
                 Stream stream = tryFindAudioStream(extractor).orElse(null);
                 if (stream == null) {
                     Debugger.getInstance().log("Unable to find" + preferredEncoding + " Audio stream, trying to fall back to video stream");
