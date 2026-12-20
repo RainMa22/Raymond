@@ -7,13 +7,15 @@ import org.json.JSONTokener;
 import java.io.*;
 import java.nio.file.Path;
 import java.util.HashMap;
+import java.util.Map;
 
 public class GuildOptions extends HashMap<String, JSONObject> {
     private static GuildOptions guildOptions;
     private static final Path OPTION_PATH = Path.of(".","settings","serverSettings.json");
-    private static final JSONObject BLANK_JSON = new JSONObject();
-    static{
-        BLANK_JSON.put("volume", 1f);
+    private static final JSONObject getDefaultJson(){
+        return new JSONObject(Map.of(
+            "volume",1f
+        ));
     }
 
     public static GuildOptions getGuildOptions() {
@@ -36,12 +38,12 @@ public class GuildOptions extends HashMap<String, JSONObject> {
     }
 
     public JSONObject get(Guild guild) {
-        return super.getOrDefault(guild.getId(),BLANK_JSON);
+        return super.getOrDefault(guild.getId(),getDefaultJson());
     }
 
     @Override
     public JSONObject get(Object key) {
-        return super.getOrDefault(key,BLANK_JSON);
+        return super.getOrDefault(key, getDefaultJson());
     }
 
     public float getVolumeOf(Guild guild){
