@@ -26,6 +26,7 @@ import me.rainma22.Raymond.Debug.Debugger;
 import me.rainma22.Raymond.Utils.RetryUtils;
 import org.schabi.newpipe.extractor.StreamingService;
 import org.schabi.newpipe.extractor.stream.Stream;
+import org.schabi.newpipe.extractor.stream.StreamExtractor;
 
 public class QueuedMusicHandler implements AudioSendHandler {
 
@@ -57,6 +58,7 @@ public class QueuedMusicHandler implements AudioSendHandler {
     private GlobalOptions globals;
     private float volume = 1f;
     private byte[] nextData;
+    Double preferredBitrate;
 
     public QueuedMusicHandler(AudioManager manager, VoiceChannel voiceChannel, TextChannel originChannel) {
         super();
@@ -65,6 +67,7 @@ public class QueuedMusicHandler implements AudioSendHandler {
         this.manager = manager;
         globals = GlobalOptions.getGlobalOptions();
         preferredEncoding = globals.getPreferredEncodingIn();
+        preferredBitrate = globals.getPreferredInBitrate_kbs();
         manager.setSendingHandler(this);
         debug = Debugger.getInstance();
         this.voiceChannel = voiceChannel;
@@ -82,6 +85,18 @@ public class QueuedMusicHandler implements AudioSendHandler {
         providerInstance = null;
     }
 
+    private Optional<AudioStream> tryFindAudioStream(StreamExtractor extractor) throws IOException, ExtractionException{
+        var astreams = extractor.getAudioStreams();
+        Function<AudioStream, Double> valueof = (as) -> Math.abs(as.getAverageBitrate() - preferredBitrate);
+        if(astreams.isEmpty()) return Optional.empty();
+        return astreams.stream()
+                        .peek(stream -> {
+                            debug.log(stream.getCodec());
+                        })
+                        .filter((as) -> as.getCodec().equals(preferredEncoding))
+                        .min(Comparator.comparingDouble(valueof::apply));
+    }
+
     private void loadURL(URL url) throws ExtractionException, IOException {
         clearProvider();
         if (url == null) {
@@ -89,7 +104,6 @@ public class QueuedMusicHandler implements AudioSendHandler {
         }
         manager.openAudioConnection(voiceChannel);
 
-        Double preferredBitrate = globals.getPreferredInBitrate_kbs();
         Function<AudioStream, Double> valueof = (as) -> Math.abs(as.getAverageBitrate() - preferredBitrate);
 
         RetryUtils.RetryingTask loadAudio = () -> {
@@ -97,35 +111,17 @@ public class QueuedMusicHandler implements AudioSendHandler {
                 var service = serviceInitializer.get();
                 YoutubeStreamExtractor extractor = (YoutubeStreamExtractor) service.getStreamExtractor(url.toString());
                 extractor.fetchPage();
-                var astreams = extractor.getAudioStreams();
-                var vstreams = extractor.getVideoStreams();
-                if (astreams.isEmpty()) {
-                    debug.log("Audio stream is empty for some reason");
-                    if (vstreams.isEmpty()) {
-                        debug.log("Video stream is empty too for some reason");
-                    }
-                }
-
-                Stream stream = astreams.stream()
-                        .filter((as) -> as.getCodec().equals(preferredEncoding))
-                        .min(Comparator.comparingDouble(valueof::apply))
-                        //fallback on other encoding
-                        .or(() -> {
-                            Debugger.getInstance().log("Unable to find" + preferredEncoding + "stream, trying to fall back");
-                            return Optional.ofNullable(astreams.getFirst());
-                        }).orElse(null);
+                
+                Stream stream = tryFindAudioStream(extractor).orElse(null);
                 if (stream == null) {
                     Debugger.getInstance().log("Unable to find" + preferredEncoding + " Audio stream, trying to fall back to video stream");
-                    stream = vstreams.getFirst();
-                    if (stream != null) {
-                        debug.log("Found a video stream:");
-                        debug.LogStreamInfo(vstreams.getFirst());
+                    var vstreams = extractor.getVideoStreams();
+                    if(vstreams == null || vstreams.isEmpty()){
+                        String msg = "No stream available!";
+                        throw new IOException(msg);                    
+                    } else {
+                        stream = vstreams.getFirst();
                     }
-                }
-                if (stream == null) {
-                    String msg = "No audio stream extracted! this is a bug";
-                    debug.log(msg);
-                    throw new IOException(msg);
                 }
                 String contentURL = stream.getContent();
                 String query = url.getQuery();
@@ -138,6 +134,9 @@ public class QueuedMusicHandler implements AudioSendHandler {
                             Debugger.getInstance().log("bad time format: " + param);
                         }
                     }
+                }
+                if(stream instanceof AudioStream && ((AudioStream) stream).getCodec().equalsIgnoreCase("opus")){
+
                 }
                 providerInstance = new CachedFFmpegInstance(contentURL, SAMPLE_SIZE, startTime);
                 providerInstance.setVolume(volume);

@@ -72,11 +72,13 @@ public class FFmpegInstance extends s16beProviderInstance {
         }
     }
 
+    @Override
     public void setVolume(float volume) {
         this.volume = volume;
         seek((float) currFrame /FRAMES_PER_SECOND);
     }
 
+    @Override
     public boolean isInterrupted() {
         return (!ffmpegProcess.isAlive() && ffmpegProcess.exitValue() != 0);
     }
