@@ -8,17 +8,17 @@ import dev.langchain4j.data.message.ChatMessage;
 import dev.langchain4j.data.message.SystemMessage;
 import dev.langchain4j.data.message.UserMessage;
 import dev.langchain4j.model.chat.ChatModel;
-import dev.langchain4j.model.googleai.GoogleAiGeminiChatModel;
 import me.rainma22.Raymond.GlobalOptions;
 
-public class ChatBot {
+public class ChatBot implements Chattable {
     List<ChatMessage> history = new ArrayList<>();
     private GlobalOptions globalOptions = GlobalOptions.getGlobalOptions();
-    private final ChatModel MODEL = GoogleAiGeminiChatModel.builder()
-                        .apiKey(globalOptions.getLLMAPIKey())
-                        .baseUrl(globalOptions.getLLMBaseUrl())
-                        .modelName(globalOptions.getLLMModel())
-                        .build();
+    private final ChatModel MODEL = new ModelSelector().getModel(
+        globalOptions.getLLMMode(), 
+        globalOptions.getLLMBaseUrl(), 
+        globalOptions.getLLMAPIKey(), 
+    globalOptions.getLLMModel()).orElse(null);
+    
     private boolean enabled = (MODEL != null);
 
     public ChatBot(String systemMsgString) {
