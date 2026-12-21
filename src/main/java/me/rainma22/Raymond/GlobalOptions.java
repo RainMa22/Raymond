@@ -4,6 +4,7 @@ import org.json.JSONObject;
 import org.json.JSONTokener;
 
 import java.io.*;
+import java.nio.file.Files;
 import java.nio.file.Path;
 
 public class GlobalOptions extends JSONObject {
@@ -88,13 +89,7 @@ public class GlobalOptions extends JSONObject {
 
     private void saveToFile(Path filePath) throws IOException {
         filePath.getParent().toFile().mkdirs();
-        File out = filePath.toFile();
-        if (out.exists() && !out.isFile())
-            throw new IOException("given path is not a file!");
-        OutputStreamWriter writer = new OutputStreamWriter(new FileOutputStream(out));
-        write(writer, 4, 0);
-        writer.flush();
-        writer.close();
+        Files.writeString(filePath, this.toString(4));
     }
 
     private void loadFromFile(Path filePath) throws FileNotFoundException {
