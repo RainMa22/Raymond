@@ -1,6 +1,7 @@
 package me.rainma22.Raymond;
 
 import me.rainma22.Raymond.commands.*;
+import me.rainma22.Raymond.llm.ChatBot;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
 import net.dv8tion.jda.api.hooks.ListenerAdapter;
@@ -19,6 +20,7 @@ import java.util.Map;
 public class MusicBot extends ListenerAdapter {
     private Map<String, iCommand> supportedCommands = new LinkedMap<>();
     private Map<Guild, QueuedMusicHandler> handlerMap = new HashMap<>();
+    private Map<Guild, ChatBot> chatBotMap = new HashMap<>();
 
     public MusicBot() {
         super();
@@ -47,28 +49,18 @@ public class MusicBot extends ListenerAdapter {
             var selfUser = event.getJDA().getSelfUser();
             var author = event.getAuthor().getName();
             var guild = event.getGuild();
-            var model = OpenAiChatModel.builder()
-                    .apiKey("a")
-                    .baseUrl("http://localhost:9931")
-                    .modelName("any")
-                    .reasoningEffort("none") // tools with this model need it, see Get Started
-                    .build();
-            List<ChatMessage> messages = new ArrayList<>();
-            messages.add(SystemMessage.from("Your name is Raymond"));
+            ChatBot chatBot = chatBotMap.computeIfAbsent(guild, (k) ->  
+                new ChatBot(SystemMessage.from("Your name is Raymond"), List.of()));
+            chatBotMap.put(guild,chatBot);
             var roles = guild.getSelfMember().getRoles();
             String content = author + ": " + 
                 userContent.replace(selfUser.getAsMention(), "@Raymond")
                     .replace(guild.getRoleByBot(selfUser).getAsMention(), "@Raymond");
             for(var role: roles){
-                System.out.println(role.getAsMention());
+                // System.out.println(role.getAsMention());
                 content = content.replace(role.getAsMention(), content);
             }
-            System.out.println(content);
-
-
-            messages.add(UserMessage.from(content));
-
-            var response = model.chat(messages).aiMessage().text();
+            var response = chatBot.chat(content);
             for (int chars = 0; chars < response.length(); chars+=2000) {
                 String chunk = response.substring(chars, Math.min(response.length(), chars+2000));
                 if(chars == 0){
