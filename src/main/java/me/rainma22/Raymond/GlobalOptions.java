@@ -17,9 +17,10 @@ public class GlobalOptions extends JSONObject {
         BLANK_JSON.put("num_retries", "50");
         BLANK_JSON.put("preferred_encoding_in","opus");
         BLANK_JSON.put("preferred_bitrate_kbs_in","64");
-        BLANK_JSON.put("llm_openai_v1_base_url", "not enabled");
-        BLANK_JSON.put("llm_openai_api_key", "not enabled");
-        BLANK_JSON.put("llm_openai_model", "not enabled");
+        BLANK_JSON.put("llm_mode", "openai");
+        BLANK_JSON.put("llm_base_url", "not enabled");
+        BLANK_JSON.put("llm_api_key", "not enabled");
+        BLANK_JSON.put("llm_model", "not enabled");
     }
 
     public static GlobalOptions getGlobalOptions() {
@@ -53,16 +54,20 @@ public class GlobalOptions extends JSONObject {
         return getDouble("preferred_bitrate_kbs_in");
     }
 
-    public String getLLMOpenAIV1BaseUrl() {
-        return getString("llm_openai_v1_base_url");
+    public String getLLMMode() {
+        return getString("llm_mode");
     }
 
-    public String getLLMOpenAIAPIKey() {
-        return getString("llm_openai_api_key");
+    public String getLLMBaseUrl() {
+        return getString("llm_base_url");
     }
 
-    public String getLLMOpenAIModel() {
-        return getString("llm_openai_model");
+    public String getLLMAPIKey() {
+        return getString("llm_api_key");
+    }
+
+    public String getLLMModel() {
+        return getString("llm_model");
     }
 
     private GlobalOptions(Path filePath) {
