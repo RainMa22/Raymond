@@ -1,15 +1,16 @@
 package me.rainma22.Raymond.llm;
 
-import java.util.ArrayList;
-import java.util.List;
+import org.json.JSONObject;
 
+import dev.langchain4j.agent.tool.ToolSpecifications;
 import dev.langchain4j.data.message.AiMessage;
 import dev.langchain4j.data.message.ChatMessage;
-import dev.langchain4j.data.message.SystemMessage;
 import dev.langchain4j.data.message.UserMessage;
 import dev.langchain4j.model.chat.ChatModel;
+import dev.langchain4j.model.chat.request.ChatRequest;
 import me.rainma22.Raymond.GlobalOptions;
 import me.rainma22.Raymond.llm.memory.BotMemory;
+import me.rainma22.Raymond.llm.tools.DecriptionTools;
 
 public class MemoryChatBot implements Chattable {
     private BotMemory memory;
@@ -21,6 +22,7 @@ public class MemoryChatBot implements Chattable {
             globalOptions.getLLMModel()).orElse(null);
 
     private boolean enabled = (MODEL != null);
+    private DecriptionTools personalityTools;
 
     public MemoryChatBot() {
         this(new BotMemory());
@@ -28,6 +30,7 @@ public class MemoryChatBot implements Chattable {
 
     public MemoryChatBot(BotMemory memory) {
         this.memory = memory;
+        personalityTools = DecriptionTools.from(memory);
     }
 
     public String chat(String newMessageString) {
@@ -40,12 +43,27 @@ public class MemoryChatBot implements Chattable {
         }
         try {
             memory.addMessage(newMessage);
-            
-            AiMessage response = MODEL.chat(memory.renderAsChatMessages()).aiMessage();
-            memory.addMessage(response);
-
-            // TODO: choose to compact if close to context limit
-            return response.text();
+            ChatRequest req = ChatRequest.builder()
+                .messages(memory.renderAsChatMessages())
+                .toolSpecifications(ToolSpecifications.toolSpecificationsFrom(personalityTools))
+                .build();
+            AiMessage response;
+            do{
+                response = MODEL.chat(req).aiMessage();
+                memory.addMessage(response);
+                if(response.hasToolExecutionRequests()){
+                    var reqs = response.toolExecutionRequests();
+                    reqs.stream()
+                    .map(req -> {
+                        req.name();
+                        req.arguments();
+                        return null;
+                    })
+                }
+                System.out.println(response.toString());
+                // TODO: choose to compact if close to context limit
+            } while(true);
+                return response.text();
         } catch (Exception e) {
             e.printStackTrace();
             return String.join("\n", e.toString(), e.getMessage());

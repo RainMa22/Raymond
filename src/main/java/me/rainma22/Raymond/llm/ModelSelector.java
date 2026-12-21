@@ -8,6 +8,7 @@ import org.json.JSONObject;
 import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.googleai.GoogleAiGeminiChatModel;
 import dev.langchain4j.model.openai.OpenAiChatModel;
+import me.rainma22.Raymond.GlobalOptions;
 import me.rainma22.Raymond.Utils.URIUtils;
 
 public class ModelSelector {
@@ -17,12 +18,10 @@ public class ModelSelector {
 
     public Optional<ChatModel> getModel(String mode, String baseUrl, String apiKey, String model) {
         System.out.println(
-            new JSONObject(Map.of(
-                "mode", mode,
-                "baseUrl", baseUrl,
-                "model", model
-            ))
-        );
+                new JSONObject(Map.of(
+                        "mode", mode,
+                        "baseUrl", baseUrl,
+                        "model", model)));
         if (!URIUtils.isURIValid(baseUrl))
             return Optional.empty();
 
@@ -42,6 +41,11 @@ public class ModelSelector {
             default:
                 return Optional.empty();
         }
+    }
+
+    public Optional<ChatModel> getModel() {
+        GlobalOptions globalOptions = GlobalOptions.getGlobalOptions();
+        return getModel(globalOptions.getLLMMode(),globalOptions.getLLMBaseUrl(), globalOptions.getLLMAPIKey(),globalOptions.getLLMModel());
     }
 
 }

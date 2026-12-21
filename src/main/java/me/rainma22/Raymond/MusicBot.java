@@ -1,7 +1,6 @@
 package me.rainma22.Raymond;
 
 import me.rainma22.Raymond.commands.*;
-import me.rainma22.Raymond.llm.ChatBot;
 import me.rainma22.Raymond.llm.Chattable;
 import me.rainma22.Raymond.llm.MemoryChatBot;
 import net.dv8tion.jda.api.entities.Guild;
@@ -9,11 +8,9 @@ import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
 import net.dv8tion.jda.api.hooks.ListenerAdapter;
 import org.apache.commons.collections4.map.LinkedMap;
 
-import dev.langchain4j.data.message.SystemMessage;
 
 import java.text.MessageFormat;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 public class MusicBot extends ListenerAdapter {

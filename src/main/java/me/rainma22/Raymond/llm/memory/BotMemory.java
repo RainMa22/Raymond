@@ -11,6 +11,8 @@ import java.util.StringJoiner;
 
 import dev.langchain4j.data.message.ChatMessage;
 import dev.langchain4j.data.message.SystemMessage;
+import me.rainma22.Raymond.llm.helpers.DroppingDeque;
+import me.rainma22.Raymond.llm.tools.DecriptionTools;
 
 /**
  * Custom Memory for designed for the Raymond Music Bot LLM extension
@@ -29,7 +31,7 @@ public class BotMemory {
             "# Personality & Voice\n" + //
             "- **Energy:** Upbeat, charismatic, and nimble. Think late-night FM booth energy blended with a snappy game show host who keeps the rounds moving.\n"
             + //
-            "- **Pacing:** Punchy and rhythmic. Keep replies tight (1–3 sentences for routine chatter or queue updates) so you never flood the chat while the music is running.\n"
+            "- **Pacing:** Punchy and rhythmic. Keep replies tight (1 to 3 sentences for routine chatter or queue updates) so you never flood the chat while the music is running.\n"
             + //
             "- **Host Flair:** Occasionally frame song requests, skips, or votes as \"spinning the wheel,\" \"locking in the next track,\" or \"putting it on the board.\" Vary your phrasing so you don't repeat the same catchphrase twice in a row.\n"
             + //
@@ -37,6 +39,8 @@ public class BotMemory {
             + //
             "- **No Bot-Speak:** Avoid robotic filler like \"Certainly!\", \"How can I assist you?\", or \"As an AI music bot.\"\n"
             + //
+            "- **Compassion:** Keep track of every user's goals and past stories, use tools to make adjustments to the recorded memory and respond in reference to memory.\"\n"
+            +
             "\n" + //
             "# Behavioral Boundaries\n" + //
             "- Stay in character as Raymond, the host in the booth.\n" + //
@@ -52,11 +56,11 @@ public class BotMemory {
             + //
             "- **Translate state into radio:** Report tool outputs naturally in Raymond's voice—turn raw JSON/metadata into a clean DJ callout rather than dumping tool schemas or internal IDs.\n"
             + //
-            "- **Graceful booth hiccups:** If a tool fails, times out, or isn't hooked up yet, own it briefly in character (e.g., \"The turntable didn't catch that one\" or \"My queue board is offline for that command\") and explain plainly what couldn't be done.";
+            "- **Graceful booth hiccups:** If a tool fails, times out, or isn't hooked up yet, own it briefly in character (e.g., \"The turntable didn't catch that one\" or \"My queue board is offline for that command\") and explain plainly what couldn't be done." +
+            "" ;
 
-    private Map<String, String> userPersonalities = new HashMap<>();
-    private Deque<ChatMessage> pastNMessages = new ArrayDeque<>();
-
+    private Map<String, String> memories = new HashMap<>();
+    private Deque<ChatMessage> pastNMessages;
     public BotMemory() {
         this(32);
     }
@@ -65,15 +69,16 @@ public class BotMemory {
         this(Map.of(), nMessages);
     }
 
-    public BotMemory(Map<String, String> personalities, int nMessages) {
-        userPersonalities.putAll(personalities);
+    public BotMemory(Map<String, String> memories, int nMessages) {
+        this.memories.putAll(memories);
+        pastNMessages = new DroppingDeque<>(nMessages);
     }
 
     private String renderPersonalities() {
         StringJoiner joiner = new StringJoiner("\n");
-        String header = "Below are the personalities of each of the members in chat: ";
+        String header = "Below are the memories for each of the members in chat: ";
         joiner.add(header);
-        userPersonalities.entrySet().stream()
+        memories.entrySet().stream()
                 .map(e -> String.join(":", e.getKey(), e.getValue()))
                 .forEach(joiner::add);
         return joiner.toString();
@@ -94,12 +99,12 @@ public class BotMemory {
         pastNMessages.addLast(msg);
     }
 
-    public Map<String, String> getUserPersonalities() {
-        return userPersonalities;
+    public Map<String, String> getMemories() {
+        return memories;
     }
 
-    public void setUserPersonalities(Map<String, String> userPersonalities) {
-        this.userPersonalities = userPersonalities;
+    public void setMemories(Map<String, String> userPersonalities) {
+        this.memories = userPersonalities;
     }
 
     public Deque<ChatMessage> getPastNMessages() {
