@@ -1,16 +1,28 @@
 package me.rainma22.Raymond.llm;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+
 import org.json.JSONObject;
 
+import dev.langchain4j.agent.tool.ToolSpecification;
 import dev.langchain4j.agent.tool.ToolSpecifications;
 import dev.langchain4j.data.message.AiMessage;
 import dev.langchain4j.data.message.ChatMessage;
+import dev.langchain4j.data.message.Content;
+import dev.langchain4j.data.message.ToolExecutionResultMessage;
 import dev.langchain4j.data.message.UserMessage;
 import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.chat.request.ChatRequest;
+import dev.langchain4j.service.tool.ToolExecutionResult;
 import me.rainma22.Raymond.GlobalOptions;
 import me.rainma22.Raymond.llm.memory.BotMemory;
 import me.rainma22.Raymond.llm.tools.DecriptionTools;
+
+import static me.rainma22.Raymond.llm.helpers.ContentFunction.wrap;
 
 public class MemoryChatBot implements Chattable {
     private BotMemory memory;
@@ -23,6 +35,8 @@ public class MemoryChatBot implements Chattable {
 
     private boolean enabled = (MODEL != null);
     private DecriptionTools personalityTools;
+    private List<ToolSpecification> toolSpecs = new ArrayList<>();
+    private Map<String, Function<String, List<Content>>> toolMap = new HashMap<>();
 
     public MemoryChatBot() {
         this(new BotMemory());
@@ -31,6 +45,9 @@ public class MemoryChatBot implements Chattable {
     public MemoryChatBot(BotMemory memory) {
         this.memory = memory;
         personalityTools = DecriptionTools.from(memory);
+        toolSpecs.addAll(ToolSpecifications.toolSpecificationsFrom(personalityTools));
+        toolMap.put("updateMemory", wrap(personalityTools::updateMemoryJson));
+        toolMap.put("addMemory", wrap(personalityTools::addMemoryJson));
     }
 
     public String chat(String newMessageString) {
@@ -42,28 +59,27 @@ public class MemoryChatBot implements Chattable {
             return "Sorry, but LLM Chat is not enabled in this setup.";
         }
         try {
+            AiMessage response = AiMessage.from("Unknown Error, no response from LLM.");
             memory.addMessage(newMessage);
-            ChatRequest req = ChatRequest.builder()
-                .messages(memory.renderAsChatMessages())
-                .toolSpecifications(ToolSpecifications.toolSpecificationsFrom(personalityTools))
-                .build();
-            AiMessage response;
-            do{
+            do {
+                ChatRequest req = ChatRequest.builder()
+                        .messages(memory.renderAsChatMessages())
+                        .toolSpecifications(toolSpecs)
+                        .build();
                 response = MODEL.chat(req).aiMessage();
                 memory.addMessage(response);
-                if(response.hasToolExecutionRequests()){
+                if (response.hasToolExecutionRequests()) {
                     var reqs = response.toolExecutionRequests();
-                    reqs.stream()
-                    .map(req -> {
-                        req.name();
-                        req.arguments();
-                        return null;
-                    })
+                    for (var toolReq : reqs) {
+                        memory.addMessage(ToolExecutionResultMessage.builder()
+                            .id(toolReq.id())
+                            .toolName(toolReq.name())
+                            .contents(toolMap.get(toolReq.name()).apply(toolReq.arguments()))
+                            .build());
+                    }
                 }
-                System.out.println(response.toString());
-                // TODO: choose to compact if close to context limit
-            } while(true);
-                return response.text();
+            } while (response.hasToolExecutionRequests());
+            return response.text();
         } catch (Exception e) {
             e.printStackTrace();
             return String.join("\n", e.toString(), e.getMessage());

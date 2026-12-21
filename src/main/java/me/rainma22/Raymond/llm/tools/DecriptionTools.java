@@ -19,11 +19,22 @@ public class DecriptionTools {
         return new DecriptionTools(memory);
     }
 
+    public void updateMemoryJson(JSONObject json) {
+        updateMemory(json.getString("userId"),
+                json.getString("description"));
+        System.out.println(new JSONObject(memories).toString(4));
+    }
+
     @Tool("Sets the memory for the given user \n WARNING: Overrides the existing personality description of the user")
-    public void updatePersonality(
+    public void updateMemory(
             @P(name = "userId", description = "the user's handle") String userId,
             @P(name = "description", description = "the user's memory description") String personality) {
         memories.put(userId, personality);
+    }
+
+    public void addMemoryJson(JSONObject json) {
+        addMemory(json.getString("userId"),
+                json.getString("descriptionToAdd"));
     }
 
     @Tool("Add the personality description for the given user.")
@@ -34,7 +45,7 @@ public class DecriptionTools {
 
         String memory = memories.get(userId);
         String descriptionsToJoin = String.join("\n", memory, memoryToAdd);
-        updatePersonality(userId, descriptionsToJoin);
+        updateMemory(userId, descriptionsToJoin);
         // TOOD: compact if needed
         // if (model == null) {
         // updatePersonality(userId, descriptionsToJoin);
