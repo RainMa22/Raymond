@@ -6,7 +6,7 @@ import java.sql.SQLException;
 
 public class ConnectionManager {
 
-    private static final String H2_URL = "hdbc:h2:mem:test_db";
+    private static final String H2_URL = "jdbc:h2:mem:test_db";
 
     private static ConnectionManager instance = null;
 

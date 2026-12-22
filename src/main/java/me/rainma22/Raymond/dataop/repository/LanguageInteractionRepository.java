@@ -1,7 +1,6 @@
 package me.rainma22.Raymond.dataop.repository;
 
 import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -20,11 +19,11 @@ import java.util.zip.GZIPInputStream;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-import dev.langchain4j.data.message.ChatMessage;
 import dev.langchain4j.data.message.ChatMessageDeserializer;
 import dev.langchain4j.data.message.ChatMessageSerializer;
 import me.rainma22.Raymond.Utils.GzipUtils;
 import me.rainma22.Raymond.dataop.connection.ConnectionManager;
+import me.rainma22.Raymond.dataop.model.MemoryModel;
 import me.rainma22.Raymond.dataop.model.MessageModel;
 import me.rainma22.Raymond.llm.memory.BotMemory;
 
@@ -43,26 +42,24 @@ public class LanguageInteractionRepository {
         }
     }
 
-    public Optional<BotMemory> fromGuildId(String guildId) throws SQLException {
+    public Optional<MemoryModel> fromGuildId(long guildId, int maxMessages) throws SQLException {
         String sql = "SELECT * FROM botmemories WHERE guild_id=?;";
         Connection connection = ConnectionManager.getInstance().getConnection();
         try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setLong(1, guildId);
             ResultSet rs = ps.executeQuery();
             if (rs.getFetchSize() == 0)
                 return Optional.empty();
-            BotMemory result = new BotMemory();
             Map<String, String> memories = new HashMap<>();
             try (var stream = new GZIPInputStream(rs.getBinaryStream("gzipped_memory_json"))) {
                 new JSONObject(stream).toMap()
                         .forEach((k, v) -> memories.put(k, v.toString()));
-                result.setMemories(memories);
             } catch (JSONException je) {
                 // ignored
             } catch (IOException ie) {
                 // ignored
             }
-            getMessagesfromGuildId(guildId).forEach(result::addMessage);
-            return Optional.of(result);
+            return Optional.of(new MemoryModel(guildId, memories));
         }
     }
 
@@ -77,13 +74,13 @@ public class LanguageInteractionRepository {
         }
         Connection connection = ConnectionManager.getInstance().getConnection();
         try (PreparedStatement ps = connection.prepareStatement(sql)) {
-            ps.setLong(0, guildId);
-            ps.setBinaryStream(1, memoriesStream);
+            ps.setLong(1, guildId);
+            ps.setBinaryStream(2, memoriesStream);
             ps.executeUpdate();
         }
     }
 
-    public void saveMessage(long guildId, List<MessageModel> messages) throws SQLException {
+    public void addMessages(long guildId, List<MessageModel> messages) throws SQLException {
         String sqlMsg = "INSERT INTO messages VALUES (?, ?, ?);";
         Connection connection = ConnectionManager.getInstance().getConnection();
 
@@ -101,10 +98,10 @@ public class LanguageInteractionRepository {
         try (PreparedStatement ps = connection.prepareStatement(sqlMsg)) {
             for (int i = 0; i < messageStreams.size(); i++) {
                 var msgStream = messageStreams.get(i);
-                ps.setLong(0, messages.get(i).id());
-                ps.setLong(1, guildId);
+                ps.setLong(1, messages.get(i).id());
+                ps.setLong(2, guildId);
                 try {
-                    ps.setBinaryStream(2, new GZIPInputStream(msgStream));
+                    ps.setBinaryStream(3, new GZIPInputStream(msgStream));
                 } catch (IOException e) {
                     e.printStackTrace();
                 }
@@ -114,16 +111,19 @@ public class LanguageInteractionRepository {
         }
     }
 
-    private List<MessageModel> getMessagesfromGuildId(String guildId) throws SQLException {
-        String sql = "SELECT * FROM messages WHERE guild_id=? ORDER BY id ASC;";
+    private List<MessageModel> getMessagesfromGuildId(String guildId, int maxMessages) throws SQLException {
+        String sql = "SELECT * FROM messages WHERE guild_id=? ORDER BY id ASC LIMIT ?;";
         Connection connection = ConnectionManager.getInstance().getConnection();
         try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setString(1, guildId);
+            ps.setInt(2, maxMessages);
             ResultSet rs = ps.executeQuery();
             List<MessageModel> messages = new ArrayList<>();
             while (rs.next()) {
                 long thisMsgId = rs.getLong("id");
                 try (var stream = new GZIPInputStream(rs.getBinaryStream("gzipped_json"))) {
-                    var chatMsg = ChatMessageDeserializer.messageFromJson(new String(stream.readAllBytes(), StandardCharsets.UTF_8));
+                    var chatMsg = ChatMessageDeserializer
+                            .messageFromJson(new String(stream.readAllBytes(), StandardCharsets.UTF_8));
                     messages.add(new MessageModel(thisMsgId, chatMsg));
                 } catch (JSONException je) {
                     // ignored
@@ -132,6 +132,28 @@ public class LanguageInteractionRepository {
                 }
             }
             return messages;
+        }
+    }
+
+    public int cleanupMessages(int maxMessages) throws SQLException {
+        if (maxMessages < 0) {
+            throw new IllegalArgumentException("maxMessages must be non-negative: " + maxMessages);
+        }
+        Connection connection = ConnectionManager.getInstance().getConnection();
+        if (maxMessages == 0) {
+            try (Statement statement = connection.createStatement()) {
+                return statement.executeUpdate("DELETE FROM messages;");
+            }
+        }
+        String sql = "DELETE FROM messages WHERE id IN ("
+                + "SELECT id FROM ("
+                + "SELECT id, ROW_NUMBER() OVER (PARTITION BY guild_id ORDER BY id DESC) AS rn "
+                + "FROM messages"
+                + ") ranked WHERE ranked.rn > ?"
+                + ");";
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setInt(1, maxMessages);
+            return ps.executeUpdate();
         }
     }
 
