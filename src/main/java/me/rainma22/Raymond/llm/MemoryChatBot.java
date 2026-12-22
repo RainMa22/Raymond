@@ -15,13 +15,16 @@ import dev.langchain4j.data.message.UserMessage;
 import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.chat.request.ChatRequest;
 import me.rainma22.Raymond.GlobalOptions;
+import me.rainma22.Raymond.llm.memory.AbstractBotMemory;
 import me.rainma22.Raymond.llm.memory.BotMemory;
+import me.rainma22.Raymond.llm.memory.DBBotMemory;
 import me.rainma22.Raymond.llm.tools.DecriptionTools;
+import net.dv8tion.jda.api.entities.Guild;
 
 import static me.rainma22.Raymond.llm.helpers.ContentFunction.wrap;
 
 public class MemoryChatBot implements Chattable {
-    private BotMemory memory;
+    private AbstractBotMemory memory;
     private GlobalOptions globalOptions = GlobalOptions.getGlobalOptions();
     private final ChatModel MODEL = new ModelSelector().getModel(
             globalOptions.getLLMMode(),
@@ -34,11 +37,11 @@ public class MemoryChatBot implements Chattable {
     private List<ToolSpecification> toolSpecs = new ArrayList<>();
     private Map<String, Function<String, List<Content>>> toolMap = new HashMap<>();
 
-    public MemoryChatBot() {
-        this(new BotMemory());
+    public MemoryChatBot(Guild guild) {
+        this(new DBBotMemory(guild));
     }
 
-    public MemoryChatBot(BotMemory memory) {
+    public MemoryChatBot(AbstractBotMemory memory) {
         this.memory = memory;
         personalityTools = DecriptionTools.from(memory);
         toolSpecs.addAll(ToolSpecifications.toolSpecificationsFrom(personalityTools));

@@ -66,6 +66,7 @@ public class BotMemoryController {
 
     public void addMessages(long guildId, List<MessageModel> messages) {
         try {
+            repository.createEmptyMemoryIfAbsent(guildId);
             repository.addMessages(guildId, messages);
         } catch (SQLException e) {
             throw new MessageAccessException("Failed to add messages for guild " + guildId, e);

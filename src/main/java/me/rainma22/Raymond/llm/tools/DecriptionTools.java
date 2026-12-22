@@ -1,19 +1,21 @@
 package me.rainma22.Raymond.llm.tools;
 
+import java.util.Map;
+
 import org.json.JSONObject;
 
 import dev.langchain4j.agent.tool.P;
 import dev.langchain4j.agent.tool.Tool;
-import me.rainma22.Raymond.llm.memory.BotMemory;
+import me.rainma22.Raymond.llm.memory.AbstractBotMemory;
 
 public class DecriptionTools {
-    BotMemory memories;
+    AbstractBotMemory memories;
 
-    private DecriptionTools(BotMemory memory) {
+    private DecriptionTools(AbstractBotMemory memory) {
         memories = memory;
     }
 
-    public static DecriptionTools from(BotMemory memory) {
+    public static DecriptionTools from(AbstractBotMemory memory) {
         return new DecriptionTools(memory);
     }
 
@@ -27,7 +29,10 @@ public class DecriptionTools {
     public void updateMemory(
             @P(name = "userId", description = "the user's handle") String userId,
             @P(name = "description", description = "the user's memory description") String personality) {
-        memories.getMemories().put(userId, personality);
+
+        var mem = memories.getMemories();
+        mem.put(userId, personality);
+        memories.setMemories(mem);
     }
 
     public void addMemoryJson(JSONObject json) {

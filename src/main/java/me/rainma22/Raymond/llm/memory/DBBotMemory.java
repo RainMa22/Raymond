@@ -49,12 +49,12 @@ public class DBBotMemory extends AbstractBotMemory {
 
     @Override
     public Map<String, String> getMemories() {
-        return controller.getMemories(nMessages);
+        return controller.getMemories(guild.getIdLong());
     }
 
     @Override
     public void setMemories(Map<String, String> userMemories) {
-        controller.saveMemories(nMessages, userMemories);
+        controller.saveMemories(guild.getIdLong(), userMemories);
     }
 
 }

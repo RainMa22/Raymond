@@ -36,7 +36,7 @@ public class MusicBot extends ListenerAdapter {
         var author = event.getAuthor();
         var channel = event.getChannel();
         Chattable chatBot = chatBotMap.computeIfAbsent(guild,
-                (k) -> new MemoryChatBot());
+                (k) -> new MemoryChatBot(guild));
         chatBotMap.put(guild, chatBot);
 
         var roles = guild.getSelfMember().getRoles();

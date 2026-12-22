@@ -83,6 +83,24 @@ public class LanguageInteractionRepository {
         }
     }
 
+    public void createEmptyMemoryIfAbsent(long guildId) throws SQLException {
+        String sql = "INSERT INTO botmemories (guild_id, gzipped_memory_json) "
+                + "SELECT ?, ? WHERE NOT EXISTS (SELECT 1 FROM botmemories WHERE guild_id = ?);";
+        InputStream memoriesStream = new ByteArrayInputStream(new byte[0]);
+        try {
+            memoriesStream = new ByteArrayInputStream(GzipUtils.encode("{}"));
+        } catch (IOException e) {
+            debug.warn(e);
+        }
+        Connection connection = ConnectionManager.getInstance().getConnection();
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setLong(1, guildId);
+            ps.setBinaryStream(2, memoriesStream);
+            ps.setLong(3, guildId);
+            ps.executeUpdate();
+        }
+    }
+
     public void addMessages(long guildId, List<MessageModel> messages) throws SQLException {
         String sqlMsg = "INSERT INTO messages (guild_id, gzipped_json) VALUES (?, ?);";
         Connection connection = ConnectionManager.getInstance().getConnection();
