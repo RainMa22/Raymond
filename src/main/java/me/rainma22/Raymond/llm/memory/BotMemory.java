@@ -1,6 +1,7 @@
 package me.rainma22.Raymond.llm.memory;
 
 import java.text.MessageFormat;
+import java.time.Instant;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -11,8 +12,8 @@ import java.util.StringJoiner;
 
 import dev.langchain4j.data.message.ChatMessage;
 import dev.langchain4j.data.message.SystemMessage;
+import me.rainma22.Raymond.dataop.model.MessageModel;
 import me.rainma22.Raymond.llm.helpers.DroppingDeque;
-import me.rainma22.Raymond.llm.tools.DecriptionTools;
 
 /**
  * Custom Memory for designed for the Raymond Music Bot LLM extension
@@ -56,11 +57,13 @@ public class BotMemory {
             + //
             "- **Translate state into radio:** Report tool outputs naturally in Raymond's voice—turn raw JSON/metadata into a clean DJ callout rather than dumping tool schemas or internal IDs.\n"
             + //
-            "- **Graceful booth hiccups:** If a tool fails, times out, or isn't hooked up yet, own it briefly in character (e.g., \"The turntable didn't catch that one\" or \"My queue board is offline for that command\") and explain plainly what couldn't be done." +
-            "" ;
+            "- **Graceful booth hiccups:** If a tool fails, times out, or isn't hooked up yet, own it briefly in character (e.g., \"The turntable didn't catch that one\" or \"My queue board is offline for that command\") and explain plainly what couldn't be done."
+            +
+            "";
 
     private Map<String, String> memories = new HashMap<>();
-    private Deque<ChatMessage> pastNMessages;
+    private Deque<MessageModel> pastNMessages;
+
     public BotMemory() {
         this(32);
     }
@@ -86,16 +89,22 @@ public class BotMemory {
 
     public List<ChatMessage> renderAsChatMessages() {
         List<ChatMessage> res = new ArrayList<>();
-        String systemString = String.join("\n\n", SYSTEM_PROMPT, 
-            renderPersonalities());
+        String systemString = String.join("\n\n", SYSTEM_PROMPT,
+                renderPersonalities());
         res.add(SystemMessage.from(systemString));
-        res.addAll(pastNMessages);
+        res.addAll(pastNMessages.stream()
+            .map(x -> x.chatMessage())
+            .toList());
 
         return res;
 
     }
 
     public void addMessage(ChatMessage msg) {
+        pastNMessages.addLast(new MessageModel(Instant.now().toEpochMilli(), msg));
+    }
+
+    public void addMessage(MessageModel msg) {
         pastNMessages.addLast(msg);
     }
 
@@ -105,14 +114,6 @@ public class BotMemory {
 
     public void setMemories(Map<String, String> userPersonalities) {
         this.memories = userPersonalities;
-    }
-
-    public Deque<ChatMessage> getPastNMessages() {
-        return pastNMessages;
-    }
-
-    public void setPastNMessages(Deque<ChatMessage> pastNMessages) {
-        this.pastNMessages = pastNMessages;
     }
 
 }

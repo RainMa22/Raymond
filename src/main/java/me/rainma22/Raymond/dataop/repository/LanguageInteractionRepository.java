@@ -1,6 +1,7 @@
 package me.rainma22.Raymond.dataop.repository;
 
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -22,13 +23,15 @@ import org.json.JSONObject;
 import dev.langchain4j.data.message.ChatMessage;
 import dev.langchain4j.data.message.ChatMessageDeserializer;
 import dev.langchain4j.data.message.ChatMessageSerializer;
+import me.rainma22.Raymond.Utils.GzipUtils;
 import me.rainma22.Raymond.dataop.connection.ConnectionManager;
+import me.rainma22.Raymond.dataop.model.MessageModel;
 import me.rainma22.Raymond.llm.memory.BotMemory;
 
 public class LanguageInteractionRepository {
     private static final String[] INIT_DB = new String[] {
             "CREATE TABLE IF NOT EXISTS botmemories (guild_id INT PRIMARY KEY, gzipped_memory_json BLOB(16M));",
-            "CREATE TABLE IF NOT EXISTS messages (id INT PRIMARY KEY AUTO_INCREMENT, guild_id INT REFERENCES botmemories(guild_id), gzipped_json BLOB(16M));",
+            "CREATE TABLE IF NOT EXISTS messages (id INT PRIMARY KEY, guild_id INT REFERENCES botmemories(guild_id), gzipped_json BLOB(16M));",
     };
 
     public LanguageInteractionRepository() throws SQLException {
@@ -65,49 +68,63 @@ public class LanguageInteractionRepository {
 
     public void saveBotMemory(long guildId, BotMemory mem) throws SQLException {
         String sql = "INSERT INTO botmemories VALUES (?, ?);";
-        String sqlMsg = "INSERT INTO messages (guild_id, gzipped_json) VALUES (?, ?);";
         var memories = mem.getMemories();
-        InputStream memoriesStream = new ByteArrayInputStream(
-                new JSONObject(memories).toString().getBytes(StandardCharsets.UTF_8));
+        InputStream memoriesStream = new ByteArrayInputStream(new byte[0]);
+        try {
+            memoriesStream = new ByteArrayInputStream(GzipUtils.encode(new JSONObject(memories).toString()));
+        } catch (IOException e) {
+            // ignored
+        }
         Connection connection = ConnectionManager.getInstance().getConnection();
         try (PreparedStatement ps = connection.prepareStatement(sql)) {
             ps.setLong(0, guildId);
-            try {
-                ps.setBinaryStream(1, new GZIPInputStream(memoriesStream));
-            } catch (IOException e) {
-                e.printStackTrace();
-            }
+            ps.setBinaryStream(1, memoriesStream);
             ps.executeUpdate();
         }
-        var messageStreams = mem.getPastNMessages().stream()
-                .map(ChatMessageSerializer::messageToJson)
-                .map(x -> x.getBytes(StandardCharsets.UTF_8))
-                .map(ByteArrayInputStream::new)
-                .toList();
+    }
+
+    public void saveMessage(long guildId, List<MessageModel> messages) throws SQLException {
+        String sqlMsg = "INSERT INTO messages VALUES (?, ?, ?);";
+        Connection connection = ConnectionManager.getInstance().getConnection();
+
+        List<ByteArrayInputStream> messageStreams = new ArrayList<>();
+        byte[] data;
+        for (var msg : messages) {
+            try {
+                data = GzipUtils.encode(ChatMessageSerializer.messageToJson(msg.chatMessage()));
+            } catch (IOException e) {
+                // ignored
+                data = new byte[0];
+            }
+            messageStreams.add(new ByteArrayInputStream(data));
+        }
         try (PreparedStatement ps = connection.prepareStatement(sqlMsg)) {
-            for (var msgStream : messageStreams) {
-                ps.setLong(0, guildId);
+            for (int i = 0; i < messageStreams.size(); i++) {
+                var msgStream = messageStreams.get(i);
+                ps.setLong(0, messages.get(i).id());
+                ps.setLong(1, guildId);
                 try {
-                    ps.setBinaryStream(1, new GZIPInputStream(msgStream));
+                    ps.setBinaryStream(2, new GZIPInputStream(msgStream));
                 } catch (IOException e) {
                     e.printStackTrace();
                 }
                 ps.addBatch();
             }
-            ps.executeUpdate();
+            ps.executeBatch();
         }
     }
 
-    private List<ChatMessage> getMessagesfromGuildId(String guildId) throws SQLException {
-        String sql = "SELECT * FROM messages WHERE guild_id=? ORDER BY messages.id ASC;";
+    private List<MessageModel> getMessagesfromGuildId(String guildId) throws SQLException {
+        String sql = "SELECT * FROM messages WHERE guild_id=? ORDER BY id ASC;";
         Connection connection = ConnectionManager.getInstance().getConnection();
         try (PreparedStatement ps = connection.prepareStatement(sql)) {
             ResultSet rs = ps.executeQuery();
-            List<ChatMessage> messages = new ArrayList<>();
+            List<MessageModel> messages = new ArrayList<>();
             while (rs.next()) {
-                // long thisMsgId = rs.getLong("id");
+                long thisMsgId = rs.getLong("id");
                 try (var stream = new GZIPInputStream(rs.getBinaryStream("gzipped_json"))) {
-                    ChatMessageDeserializer.messageFromJson(new String(stream.readAllBytes(), StandardCharsets.UTF_8));
+                    var chatMsg = ChatMessageDeserializer.messageFromJson(new String(stream.readAllBytes(), StandardCharsets.UTF_8));
+                    messages.add(new MessageModel(thisMsgId, chatMsg));
                 } catch (JSONException je) {
                     // ignored
                 } catch (IOException ie) {
