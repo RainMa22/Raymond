@@ -31,6 +31,9 @@ public class BotMemoryController {
             return new LanguageInteractionRepository();
         } catch (SQLException e) {
             throw new DataInitializationException("Failed to initialize LanguageInteractionRepository", e);
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            throw new DataInitializationException("Failed to initialize LanguageInteractionRepository", ie);
         }
     }
 
@@ -39,6 +42,9 @@ public class BotMemoryController {
             return repository.fromGuildId(guildId);
         } catch (SQLException e) {
             throw new MemoryAccessException("Failed to load memory for guild " + guildId, e);
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            throw new MemoryAccessException("Failed to load memory for guild " + guildId, ie);
         }
     }
 
@@ -53,6 +59,9 @@ public class BotMemoryController {
             repository.saveMemory(new MemoryModel(guildId, memories));
         } catch (SQLException e) {
             throw new MemoryAccessException("Failed to save memories for guild " + guildId, e);
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            throw new MemoryAccessException("Failed to save memories for guild " + guildId, ie);
         }
     }
 
@@ -70,6 +79,9 @@ public class BotMemoryController {
             repository.addMessages(guildId, messages);
         } catch (SQLException e) {
             throw new MessageAccessException("Failed to add messages for guild " + guildId, e);
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            throw new MessageAccessException("Failed to add messages for guild " + guildId, ie);
         }
     }
 
@@ -82,6 +94,9 @@ public class BotMemoryController {
             return result;
         } catch (SQLException e) {
             throw new MessageAccessException("Failed to load messages for guild " + guildId, e);
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            throw new MessageAccessException("Failed to load messages for guild " + guildId, ie);
         }
     }
 
@@ -90,6 +105,9 @@ public class BotMemoryController {
             return repository.cleanupMessages(maxMessages);
         } catch (SQLException e) {
             throw new MessageAccessException("Failed to clean up messages (maxMessages=" + maxMessages + ")", e);
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            throw new MessageAccessException("Failed to clean up messages (maxMessages=" + maxMessages + ")", ie);
         }
     }
 }

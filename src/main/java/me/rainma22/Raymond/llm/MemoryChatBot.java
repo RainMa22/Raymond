@@ -15,7 +15,6 @@ import dev.langchain4j.data.message.UserMessage;
 import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.chat.request.ChatRequest;
 import me.rainma22.Raymond.llm.memory.AbstractBotMemory;
-import me.rainma22.Raymond.llm.memory.BotMemory;
 import me.rainma22.Raymond.llm.memory.DBBotMemory;
 import me.rainma22.Raymond.llm.tools.DecriptionTools;
 import me.rainma22.Raymond.options.GlobalOptions;
@@ -26,11 +25,7 @@ import static me.rainma22.Raymond.llm.helpers.ContentFunction.wrap;
 public class MemoryChatBot implements Chattable {
     private AbstractBotMemory memory;
     private GlobalOptions globalOptions = GlobalOptions.getGlobalOptions();
-    private final ChatModel MODEL = new ModelSelector().getModel(
-            globalOptions.getLLMMode(),
-            globalOptions.getLLMBaseUrl(),
-            globalOptions.getLLMAPIKey(),
-            globalOptions.getLLMModel()).orElse(null);
+    private final ChatModel MODEL = new ModelSelector().getModel(globalOptions.getLLM()).orElse(null);
 
     private boolean enabled = (MODEL != null);
     private DecriptionTools personalityTools;
