@@ -1,4 +1,4 @@
-package me.rainma22.Raymond;
+package me.rainma22.Raymond.options;
 
 import net.dv8tion.jda.api.entities.Guild;
 import org.json.JSONObject;

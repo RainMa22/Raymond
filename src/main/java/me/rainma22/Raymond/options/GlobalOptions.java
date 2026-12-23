@@ -1,4 +1,4 @@
-package me.rainma22.Raymond;
+package me.rainma22.Raymond.options;
 
 import org.json.JSONObject;
 import org.json.JSONTokener;
