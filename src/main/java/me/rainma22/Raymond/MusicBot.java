@@ -8,7 +8,6 @@ import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
 import net.dv8tion.jda.api.hooks.ListenerAdapter;
 import org.apache.commons.collections4.map.LinkedMap;
 
-
 import java.text.MessageFormat;
 import java.util.HashMap;
 import java.util.Map;
@@ -18,6 +17,8 @@ public class MusicBot extends ListenerAdapter {
     private Map<Guild, QueuedMusicHandler> handlerMap = new HashMap<>();
     private Map<Guild, Chattable> chatBotMap = new HashMap<>();
 
+    private ChatCommand chatCommand = new ChatCommand(handlerMap, chatBotMap);
+
     public MusicBot() {
         super();
         supportedCommands.put("!play", new PlayCommand(handlerMap));
@@ -26,6 +27,7 @@ public class MusicBot extends ListenerAdapter {
         supportedCommands.put("!volume", new VolumeCommand(handlerMap));
         supportedCommands.put("!seek", new SeekCommand(handlerMap));
         supportedCommands.put("!everything", new EverythingCommand());
+        supportedCommands.put("!chat", chatCommand);
         supportedCommands.put("!help", new HelpCommand(supportedCommands));
     }
 
@@ -70,10 +72,12 @@ public class MusicBot extends ListenerAdapter {
         // this will include own messages as well for bot accounts
         if (event.getAuthor().isBot())
             return;
-        if (event.getMessage().getMentions().isMentioned(event.getJDA().getSelfUser())) {
-            handleLLMChat(event);
-        }
         String userContent = event.getMessage().getContentRaw();
+
+        if (event.getMessage().getMentions().isMentioned(event.getJDA().getSelfUser())) {
+            String[] cmds = ("!chat " + userContent).split(" ");
+            chatCommand.accept(event, cmds);
+        }
         if (!userContent.startsWith("!"))
             return;
         String[] cmds = userContent.split(" ");
