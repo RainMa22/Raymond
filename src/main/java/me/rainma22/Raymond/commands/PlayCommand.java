@@ -1,7 +1,7 @@
 package me.rainma22.Raymond.commands;
 
-import me.rainma22.Raymond.GuildOptions;
 import me.rainma22.Raymond.QueuedMusicHandler;
+import me.rainma22.Raymond.options.GuildOptions;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.channel.Channel;
 import net.dv8tion.jda.api.entities.channel.concrete.VoiceChannel;

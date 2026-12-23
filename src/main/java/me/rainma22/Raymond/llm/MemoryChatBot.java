@@ -14,11 +14,11 @@ import dev.langchain4j.data.message.ToolExecutionResultMessage;
 import dev.langchain4j.data.message.UserMessage;
 import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.chat.request.ChatRequest;
-import me.rainma22.Raymond.GlobalOptions;
 import me.rainma22.Raymond.llm.memory.AbstractBotMemory;
 import me.rainma22.Raymond.llm.memory.BotMemory;
 import me.rainma22.Raymond.llm.memory.DBBotMemory;
 import me.rainma22.Raymond.llm.tools.DecriptionTools;
+import me.rainma22.Raymond.options.GlobalOptions;
 import net.dv8tion.jda.api.entities.Guild;
 
 import static me.rainma22.Raymond.llm.helpers.ContentFunction.wrap;

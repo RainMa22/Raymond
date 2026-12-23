@@ -8,8 +8,8 @@ import org.json.JSONObject;
 import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.googleai.GoogleAiGeminiChatModel;
 import dev.langchain4j.model.openai.OpenAiChatModel;
-import me.rainma22.Raymond.GlobalOptions;
 import me.rainma22.Raymond.Utils.URIUtils;
+import me.rainma22.Raymond.options.GlobalOptions;
 
 public class ModelSelector {
     public static final String OPENAI = "openai";

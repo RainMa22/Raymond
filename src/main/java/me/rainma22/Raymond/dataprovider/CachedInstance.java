@@ -6,7 +6,8 @@ import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingDeque;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
-import me.rainma22.Raymond.GlobalOptions;
+
+import me.rainma22.Raymond.options.GlobalOptions;
 
 /**
  * Decoupled caching wrapper around any {@link ProviderInstance}.

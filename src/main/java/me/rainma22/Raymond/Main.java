@@ -2,6 +2,7 @@ package me.rainma22.Raymond;
 
 import club.minnced.discord.jdave.interop.JDaveSessionFactory;
 import me.rainma22.Raymond.dataprovider.ffmpeginstance.FFmpegInstance;
+import me.rainma22.Raymond.options.GlobalOptions;
 import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.JDABuilder;
 import net.dv8tion.jda.api.audio.AudioModuleConfig;
