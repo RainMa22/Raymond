@@ -8,6 +8,7 @@ import me.rainma22.Raymond.commands.SeekCommand;
 import me.rainma22.Raymond.commands.SkipCommand;
 import me.rainma22.Raymond.commands.StopCommand;
 import me.rainma22.Raymond.commands.VolumeCommand;
+import me.rainma22.Raymond.commands.getQueueCommand;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.Member;
 import net.dv8tion.jda.api.entities.User;
@@ -25,6 +26,7 @@ public class MusicTools {
     private final SeekCommand seekCommand;
     private final StopCommand stopCommand;
     private final VolumeCommand volumeCommand;
+    private final getQueueCommand getQueueCommand;
     private User currentUser;
     private MessageChannelUnion currentChannel;
 
@@ -36,6 +38,7 @@ public class MusicTools {
         this.seekCommand = new SeekCommand(handlerMap);
         this.stopCommand = new StopCommand(handlerMap);
         this.volumeCommand = new VolumeCommand(handlerMap);
+        this.getQueueCommand = new getQueueCommand(handlerMap);
     }
 
     public void setContext(User user, MessageChannelUnion channel) {
@@ -120,7 +123,7 @@ public class MusicTools {
         if (authError != null) {
             return authError;
         }
-        return "ViewQueue is not implemented yet.";
+        return getQueueCommand.getQueueString(guild);
     }
 
     public String SearchMusicJson(JSONObject json) {

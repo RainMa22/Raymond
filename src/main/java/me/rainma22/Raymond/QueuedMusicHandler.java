@@ -20,6 +20,8 @@ import java.net.URL;
 import java.nio.ByteBuffer;
 import java.util.Comparator;
 import java.util.Optional;
+import java.util.Queue;
+import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.function.Function;
 
@@ -42,6 +44,12 @@ public class QueuedMusicHandler implements AudioSendHandler {
 
     private String preferredEncoding;
     private final LinkedBlockingQueue<URL> songQueue;
+    public Queue<URL> getSongQueue() {
+        Queue<URL> res = new LinkedBlockingQueue<>();
+        songQueue.forEach(res::add);
+        return res;
+    }
+
     private LazyInitializer<StreamingService> serviceInitializer = new LazyInitializer<>() {
         @Override
         public StreamingService get() throws ConcurrentException {
@@ -60,7 +68,7 @@ public class QueuedMusicHandler implements AudioSendHandler {
     private GlobalOptions globals;
     private float volume = 1f;
     private byte[] nextData;
-    Double preferredBitrate;
+    private Double preferredBitrate;
 
     public QueuedMusicHandler(AudioManager manager, VoiceChannel voiceChannel, TextChannel originChannel) {
         super();

@@ -1,5 +1,6 @@
 package me.rainma22.Raymond;
 
+import org.apache.commons.lang3.RandomStringUtils;
 import org.schabi.newpipe.extractor.downloader.Downloader;
 import org.schabi.newpipe.extractor.downloader.Request;
 import org.schabi.newpipe.extractor.downloader.Response;
@@ -14,8 +15,6 @@ import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
-
-import org.apache.commons.lang3.RandomStringUtils;
 
 public class DownloaderImpl extends Downloader {
     private HttpClient client;

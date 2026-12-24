@@ -20,6 +20,8 @@ public class MusicBot extends ListenerAdapter {
     public MusicBot() {
         super();
         supportedCommands.put("!play", new PlayCommand(handlerMap));
+        supportedCommands.put("!playing", new CurrentMusicCommand(handlerMap));
+        supportedCommands.put("!queue", new getQueueCommand(handlerMap));
         supportedCommands.put("!skip", new SkipCommand(handlerMap));
         supportedCommands.put("!stop", new StopCommand(handlerMap));
         supportedCommands.put("!volume", new VolumeCommand(handlerMap));
