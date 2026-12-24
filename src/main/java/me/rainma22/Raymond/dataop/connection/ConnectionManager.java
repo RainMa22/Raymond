@@ -1,7 +1,6 @@
 package me.rainma22.Raymond.dataop.connection;
 
 import me.rainma22.Raymond.options.DBOptions;
-import me.rainma22.Raymond.options.GlobalOptions;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
@@ -14,31 +13,26 @@ import java.util.concurrent.locks.Condition;
 import java.util.concurrent.locks.ReentrantLock;
 
 public class ConnectionManager implements AutoCloseable {
-    private static ConnectionManager instance = null;
-    private static ReentrantLock initLock = new ReentrantLock();
-
-    public static ConnectionManager getInstance() throws SQLException {
-        try {
-            initLock.lock();
-            if (instance == null) {
-                instance = new ConnectionManager(GlobalOptions.getGlobalOptions().getLLM().getMemory());
-            }
-        } finally {
-            initLock.unlock();
-        }
-        return instance;
-    }
 
     private final String url;
     private final ReentrantLock poolLock = new ReentrantLock();
     private final Condition available = poolLock.newCondition();
     private final Deque<Connection> connections = new ArrayDeque<>();
-    // guarded by poolLock
-    private boolean isClosed = false;
+    // written under poolLock, volatile for lock-free reads
+    private volatile boolean isClosed = false;
+    private final int nConnections;
 
-    private ConnectionManager(DBOptions dbOptions) throws SQLException {
+    public int getNConnections() {
+        return nConnections;
+    }
+
+    public boolean isClosed() {
+        return isClosed;
+    }
+
+    ConnectionManager(DBOptions dbOptions) throws SQLException {
         this.url = dbOptions.getUrl();
-        int nConnections = dbOptions.getNConnections();
+        nConnections = dbOptions.getNConnections();
         if (nConnections <= 0)
             throw new SQLException("the number of connections allowed cannot be less than 1, gotten " + nConnections);
         try {
@@ -99,13 +93,8 @@ public class ConnectionManager implements AutoCloseable {
     }
 
     public void regenerateConnection() throws SQLException {
-        poolLock.lock();
-        try {
-            if (isClosed)
-                return;
-        } finally {
-            poolLock.unlock();
-        }
+        if (isClosed)
+            return;
         // open outside the lock so a slow connect doesn't block other threads
         Connection fresh = DriverManager.getConnection(url);
         poolLock.lock();
