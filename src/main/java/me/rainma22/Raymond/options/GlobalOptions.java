@@ -126,7 +126,7 @@ public class GlobalOptions {
         try {
             return JSONObject.fromJson(Files.readString(filePath), GlobalOptions.class);
         } catch (JSONException ex) {
-            throw new IOException("Error when parsing JSON, try backing up the old config and regenerating a new one.", ex)
+            throw new IOException("Error when parsing JSON, try backing up the old config and regenerating a new one.", ex);
         }
     }
 
