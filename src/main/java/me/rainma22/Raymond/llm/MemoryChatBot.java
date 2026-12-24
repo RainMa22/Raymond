@@ -55,6 +55,8 @@ public class MemoryChatBot implements MusicToolsChattable {
             toolMap.remove("StopMusic");
             toolMap.remove("ViewQueue");
             toolMap.remove("SearchMusic");
+            toolMap.remove("GetVolumeTool");
+            toolMap.remove("SetVolumeTool");
         } else {
             toolMap.put("QueueMusic", wrap(musicTools::QueueMusicJson));
             toolMap.put("SkipMusic", wrap(musicTools::SkipMusicJson));
@@ -62,6 +64,8 @@ public class MemoryChatBot implements MusicToolsChattable {
             toolMap.put("StopMusic", wrap(musicTools::StopMusicJson));
             toolMap.put("ViewQueue", wrap(musicTools::ViewQueueJson));
             toolMap.put("SearchMusic", wrap(musicTools::SearchMusicJson));
+            toolMap.put("GetVolumeTool", wrap(musicTools::GetVolumeToolJson));
+            toolMap.put("SetVolumeTool", wrap(musicTools::SetVolumeToolJson));
         }
         refreshToolSpecs();
     }

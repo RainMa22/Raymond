@@ -7,6 +7,7 @@ import me.rainma22.Raymond.commands.PlayCommand;
 import me.rainma22.Raymond.commands.SeekCommand;
 import me.rainma22.Raymond.commands.SkipCommand;
 import me.rainma22.Raymond.commands.StopCommand;
+import me.rainma22.Raymond.commands.VolumeCommand;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.Member;
 import net.dv8tion.jda.api.entities.User;
@@ -23,6 +24,7 @@ public class MusicTools {
     private final SkipCommand skipCommand;
     private final SeekCommand seekCommand;
     private final StopCommand stopCommand;
+    private final VolumeCommand volumeCommand;
     private User currentUser;
     private MessageChannelUnion currentChannel;
 
@@ -33,6 +35,7 @@ public class MusicTools {
         this.skipCommand = new SkipCommand(handlerMap);
         this.seekCommand = new SeekCommand(handlerMap);
         this.stopCommand = new StopCommand(handlerMap);
+        this.volumeCommand = new VolumeCommand(handlerMap);
     }
 
     public void setContext(User user, MessageChannelUnion channel) {
@@ -133,6 +136,35 @@ public class MusicTools {
             return authError;
         }
         return "SearchMusic is not implemented yet.";
+    }
+
+    public String GetVolumeToolJson(JSONObject json) {
+        return GetVolumeTool(json.getString("userId"));
+    }
+
+    @Tool("Gets the current volume percentage of the bot for this guild.")
+    public String GetVolumeTool(
+            @P(name = "userId", description = "the user's Discord ID or mention") String userId) {
+        String authError = checkAuthorization(userId);
+        if (authError != null) {
+            return authError;
+        }
+        return volumeCommand.getVolume(guild);
+    }
+
+    public String SetVolumeToolJson(JSONObject json) {
+        return SetVolumeTool(json.getString("userId"), json.getFloat("volume"));
+    }
+
+    @Tool("Sets the volume percentage of the bot (0 to 150) on behalf of the user.")
+    public String SetVolumeTool(
+            @P(name = "userId", description = "the user's Discord ID or mention") String userId,
+            @P(name = "volume", description = "desired volume percentage between 0 and 150") float volume) {
+        String authError = checkAuthorization(userId);
+        if (authError != null) {
+            return authError;
+        }
+        return volumeCommand.setVolume(guild, volume);
     }
 
     private String checkAuthorization(String userId) {
