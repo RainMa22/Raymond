@@ -1,6 +1,9 @@
 package me.rainma22.Raymond.commands;
 
 import me.rainma22.Raymond.QueuedMusicHandler;
+import me.rainma22.Raymond.Utils.YTCommon;
+import me.rainma22.Raymond.extraction.YTURLParser;
+import me.rainma22.Raymond.extraction.YTURLValidator;
 import me.rainma22.Raymond.options.GuildOptions;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.Member;
@@ -18,7 +21,9 @@ import java.net.MalformedURLException;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.net.URL;
+import java.util.List;
 import java.util.Map;
+import java.util.StringJoiner;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -48,16 +53,37 @@ public class PlayCommand implements iCommand {
         try {
             url = new URI(rawUrl).toURL();
         } catch (MalformedURLException | URISyntaxException e) {
-            return "bad Url: " + rawUrl;
+            return "not a valid Url: " + rawUrl;
         }
 
+        var parsed = YTURLParser.parseYTURL(url).orElse(null);
+        if (parsed == null) {
+            return "Not not a valid Youtube URL";
+        }
+        if (parsed.hasPlayList() && !parsed.hasVideo()) {
+            return "Playlist not supported yet";
+        }
+        List<String> warnings;
+        if (!(warnings = YTURLValidator.checkVideoValidity(parsed.getVideo_id())).isEmpty()) {
+            var joiner = new StringJoiner("\n - ");
+            joiner.add("Cannot load video: " + url + " due to the following issue(s):");
+            warnings.forEach(joiner::add);
+            return joiner.toString();
+        }
+        String santizedUrl = YTCommon.YOUTUBE_VIDEO_URL + parsed.getVideo_id() + "&t=" + parsed.getSeekSeconds();
+        try {
+            url = URI.create(santizedUrl).toURL();
+        } catch (MalformedURLException e) {
+            return "Failed to create URI from sanitzed URL: " + santizedUrl + " : " + e;
+        }
         try {
             QueuedMusicHandler handler = handlerMap.get(guild);
             if (handler == null) {
                 AudioManager manager = guild.getAudioManager();
                 VoiceChannel vc = null;
                 for (Channel channel : guild.getChannels()) {
-                    if (!(channel instanceof AudioChannel)) continue;
+                    if (!(channel instanceof AudioChannel))
+                        continue;
                     VoiceChannel channel1 = (VoiceChannel) channel;
                     if (channel1.getMembers().contains(member)) {
                         vc = channel1;
@@ -72,11 +98,16 @@ public class PlayCommand implements iCommand {
             }
             handlerMap.put(guild, handler);
             int position = handler.queueURL(url);
-            if (position == 0) {
-                return "Song Loaded: Playing Now!";
-            } else {
-                return "Song Loaded: Added to Queue, position #" + position;
+            String endMessage = "";
+            if (parsed.hasPlayList()) {
+                endMessage = "**WARNING**: playlist is not supported yet! Adding the given song only\n\n";
             }
+            if (position == 0) {
+                endMessage += "Song Loaded: Playing Now!";
+            } else {
+                endMessage += "Song Loaded: Added to Queue, position #" + position;
+            }
+            return endMessage;
         } catch (ExtractionException e) {
             Logger.getAnonymousLogger().log(Level.SEVERE, "ExtractionException was thrown", e);
             QueuedMusicHandler handler = handlerMap.get(guild);
@@ -92,7 +123,7 @@ public class PlayCommand implements iCommand {
 
     @Override
     public String getDescription(String separator) {
-        return String.join(separator,"Plays a YouTube video URL.",
+        return String.join(separator, "Plays a YouTube video URL.",
                 "- Note: currently does not support playlists.",
                 "Usage: `!play [Youtube URL]`");
     }
