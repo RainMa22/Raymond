@@ -40,9 +40,17 @@ public class Debugger {
         log(x, LOG);
     }
 
+    public void warn(Object x) {
+        log(x, WARNING);
+    }
+
     public void log(Object x, int logLevel) {
         if (logLevel <= this.logLevel) {
-            this.out.println(x);
+            if (x instanceof Throwable) {
+                ((Throwable) x).printStackTrace(System.out);
+            } else {
+                this.out.println(x);
+            }
         }
     }
 

@@ -1,4 +1,4 @@
-package me.rainma22.Raymond;
+package me.rainma22.Raymond.options;
 
 import net.dv8tion.jda.api.entities.Guild;
 import org.json.JSONObject;
@@ -6,10 +6,10 @@ import org.json.JSONTokener;
 
 import java.io.*;
 import java.nio.file.Path;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
-public class GuildOptions extends HashMap<String, JSONObject> {
+public class GuildOptions extends LinkedHashMap<String, JSONObject> {
     private static GuildOptions guildOptions;
     private static final Path OPTION_PATH = Path.of(".","settings","serverSettings.json");
     private static final JSONObject getDefaultJson(){

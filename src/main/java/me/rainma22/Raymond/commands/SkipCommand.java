@@ -19,16 +19,20 @@ public class SkipCommand implements iCommand{
         Guild guild = event.getGuild();
         MessageChannel channel = event.getChannel();
 
-        QueuedMusicHandler handler = handlerMap.getOrDefault(guild,null);
-        if (handler == null){
-            channel.sendMessage("No Song Playing!").queue();
-            return;
+        String result = skip(guild);
+        channel.sendMessage(result).queue();
+    }
+
+    public String skip(Guild guild) {
+        QueuedMusicHandler handler = handlerMap.getOrDefault(guild, null);
+        if (handler == null) {
+            return "No Song Playing!";
         }
         URL nextSong = handler.loadNextSong();
-        if (nextSong == null){
-            channel.sendMessage("No More Songs in Queue!").queue();
-        }else {
-            channel.sendMessage("Song Skipped! Now Playing: " + nextSong).queue();
+        if (nextSong == null) {
+            return "No More Songs in Queue!";
+        } else {
+            return "Song Skipped! Now Playing: " + nextSong;
         }
     }
 

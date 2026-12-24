@@ -24,27 +24,29 @@ public class SeekCommand implements iCommand {
                     "Please Enter a timestamp to seek to!",
                     USAGE_STRING)).queue();
         }
-        QueuedMusicHandler handler = handlerMap.get(event.getGuild());
-        if (handler == null){
-            event.getMessage().reply("No Music is Playing!").queue();
-            return;
+        event.getMessage().reply(seek(event.getGuild(), cmds[1])).queue();
+    }
+
+    public String seek(Guild guild, String rawTimestamp) {
+        QueuedMusicHandler handler = handlerMap.get(guild);
+        if (handler == null) {
+            return "No Music is Playing!";
         }
         float seekTo;
-        String timestampString = cmds[1].toUpperCase();
+        String timestampString = rawTimestamp.toUpperCase();
         try {
-            if(!VALID_SUFFIXES.contains(timestampString.substring(timestampString.length()-1)))
+            if (!VALID_SUFFIXES.contains(timestampString.substring(timestampString.length() - 1))) {
                 timestampString += "S";
+            }
             seekTo = (float) Duration.parse("PT" + timestampString).getSeconds();
-            if(seekTo < 0) throw new NumberFormatException();
+            if (seekTo < 0) throw new NumberFormatException();
         } catch (NumberFormatException formatException) {
-            event.getMessage().reply("Invalid Timestamp: " + cmds[1] + "!").queue();
-            return;
-        } catch (DateTimeParseException dtpe){
-            event.getMessage().reply("Unable to parse duration String: " + timestampString).queue();
-            return;
+            return "Invalid Timestamp: " + rawTimestamp + "!";
+        } catch (DateTimeParseException dtpe) {
+            return "Unable to parse duration String: " + timestampString;
         }
-        event.getMessage().reply(String.format("Seeking to %s(%.02f Seconds).", cmds[1],seekTo)).queue();
-        handlerMap.get(event.getGuild()).seekCurrentMusic(seekTo);
+        handler.seekCurrentMusic(seekTo);
+        return String.format("Seeking to %s(%.02f Seconds).", rawTimestamp, seekTo);
     }
 
     @Override

@@ -1,7 +1,7 @@
 package me.rainma22.Raymond.commands;
 
-import me.rainma22.Raymond.GuildOptions;
 import me.rainma22.Raymond.QueuedMusicHandler;
+import me.rainma22.Raymond.options.GuildOptions;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.channel.concrete.TextChannel;
 import net.dv8tion.jda.api.entities.channel.unions.MessageChannelUnion;
@@ -33,31 +33,39 @@ public class VolumeCommand implements iCommand{
     public void accept(MessageReceivedEvent event, String[] cmds) {
         MessageChannelUnion msgChannel = event.getChannel();
         if (cmds.length != 2) {
-            int currentVolumePercent = Math.round(guildOptions.getVolumeOf(event.getGuild()) * 100);
-            event.getMessage().reply("Current Volume is "+ currentVolumePercent + "%").queue();
+            event.getMessage().reply(getVolume(event.getGuild())).queue();
             printUsage(msgChannel.asTextChannel());
             return;
         }
         float volume = Float.parseFloat(cmds[1]);
-        if (volume < 0 || volume > VOLUME_MAX) {
-            msgChannel.sendMessage(VOLUME_OUT_OF_RANGE_ERR).queue();
+        String result = setVolume(event.getGuild(), volume);
+        msgChannel.sendMessage(result).queue();
+        if (VOLUME_OUT_OF_RANGE_ERR.equals(result)) {
             printUsage(msgChannel.asTextChannel());
-            return;
         }
-        QueuedMusicHandler handler = handlerMap.getOrDefault(event.getGuild(),null);
-        if (handler == null){
-            msgChannel.sendMessage(NO_MUSIC_PLAYING_ERR).queue();
-            return;
+    }
+
+    public String getVolume(Guild guild) {
+        int currentVolumePercent = Math.round(guildOptions.getVolumeOf(guild) * 100);
+        return "Current Volume is " + currentVolumePercent + "%";
+    }
+
+    public String setVolume(Guild guild, float volume) {
+        if (volume < 0 || volume > VOLUME_MAX) {
+            return VOLUME_OUT_OF_RANGE_ERR;
         }
-        handler.setVolume(volume/100);
-        guildOptions.setVolumeOf(event.getGuild(), volume/100);
+        QueuedMusicHandler handler = handlerMap.getOrDefault(guild, null);
+        if (handler == null) {
+            return NO_MUSIC_PLAYING_ERR;
+        }
+        handler.setVolume(volume / 100);
+        guildOptions.setVolumeOf(guild, volume / 100);
         try {
             guildOptions.save();
         } catch (IOException ignored) {
             //...
         }
-
-        msgChannel.sendMessage(String.format(VOLUME_SET_MSG, volume)).queue();
+        return String.format(VOLUME_SET_MSG, volume);
     }
 
     @Override

@@ -1,6 +1,6 @@
 package me.rainma22.Raymond.Utils;
 
-import me.rainma22.Raymond.GlobalOptions;
+import me.rainma22.Raymond.options.GlobalOptions;
 
 public class RetryUtils {
     public interface RetryingTask {

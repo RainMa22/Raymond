@@ -1,6 +1,7 @@
 package me.rainma22.Raymond;
 
 import me.rainma22.Raymond.commands.*;
+import me.rainma22.Raymond.llm.MusicToolsChattable;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
 import net.dv8tion.jda.api.hooks.ListenerAdapter;
@@ -9,10 +10,12 @@ import org.apache.commons.collections4.map.LinkedMap;
 import java.util.HashMap;
 import java.util.Map;
 
-
 public class MusicBot extends ListenerAdapter {
     private Map<String, iCommand> supportedCommands = new LinkedMap<>();
     private Map<Guild, QueuedMusicHandler> handlerMap = new HashMap<>();
+    private Map<Guild, MusicToolsChattable> chatBotMap = new HashMap<>();
+
+    private ChatCommand chatCommand = new ChatCommand(handlerMap, chatBotMap);
 
     public MusicBot() {
         super();
@@ -22,24 +25,33 @@ public class MusicBot extends ListenerAdapter {
         supportedCommands.put("!volume", new VolumeCommand(handlerMap));
         supportedCommands.put("!seek", new SeekCommand(handlerMap));
         supportedCommands.put("!everything", new EverythingCommand());
+        supportedCommands.put("!chat", chatCommand);
         supportedCommands.put("!help", new HelpCommand(supportedCommands));
     }
 
     @Override
     public void onMessageReceived(MessageReceivedEvent event) {
         // Make sure we only respond to events that occur in a guild
-        if (!event.isFromGuild()) return;
-        // This makes sure we only execute our code when someone sends a message with "!!play"
-        // Now we want to exclude messages from bots since we want to avoid command loops in chat!
+        if (!event.isFromGuild())
+            return;
+        // This makes sure we only execute our code when someone sends a message with
+        // Now we want to exclude messages from bots since we want to avoid command
+        // loops in chat!
         // this will include own messages as well for bot accounts
-        // if this is not a bot make sure to check if this message is sent by yourself!
-        if (event.getAuthor().isBot()) return;
+        if (event.getAuthor().isBot())
+            return;
         String userContent = event.getMessage().getContentRaw();
-        if (!userContent.startsWith("!")) return;
+
+        if (event.getMessage().getMentions().isMentioned(event.getJDA().getSelfUser())) {
+            String[] cmds = ("!chat " + userContent).split(" ");
+            chatCommand.accept(event, cmds);
+        }
+        if (!userContent.startsWith("!"))
+            return;
         String[] cmds = userContent.split(" ");
 
-
         supportedCommands.getOrDefault(cmds[0].toLowerCase(),
-                new iCommand() {}).accept(event, cmds);
+                new iCommand() {
+                }).accept(event, cmds);
     }
 }

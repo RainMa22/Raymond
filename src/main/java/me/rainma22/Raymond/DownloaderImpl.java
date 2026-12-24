@@ -12,7 +12,6 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -20,16 +19,14 @@ import org.apache.commons.lang3.RandomStringUtils;
 
 public class DownloaderImpl extends Downloader {
     private HttpClient client;
-    private Map<String, List<String>> downloadHeader = new HashMap<>();
 
     private static final String USER_AGENT
             = "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0";
 
     public DownloaderImpl() {
-        var builder = HttpClient.newBuilder()
+        client = HttpClient.newBuilder()
                 .followRedirects(HttpClient.Redirect.ALWAYS)
-                .connectTimeout(Duration.ofSeconds(1));
-        client = builder
+                .connectTimeout(Duration.ofSeconds(1))
                 .build();
     }
 
@@ -52,23 +49,18 @@ public class DownloaderImpl extends Downloader {
             reqBuilder.header("User-Agent", USER_AGENT);
             reqBuilder.method(method, dataToSend == null ? HttpRequest.BodyPublishers.noBody()
                     : HttpRequest.BodyPublishers.ofByteArray(dataToSend));
-            HashMap<String, List<String>> newHeader = new HashMap<>();
-            if (header != null) {
-                newHeader.putAll(header);
-            }
-            newHeader.putAll(downloadHeader);
-            newHeader.forEach((key, values) -> {
+            header.forEach((key, values) -> {
                 values.forEach((value) -> {
                     reqBuilder.header(key, value);
                 });
             });
-            if (!newHeader.containsKey("si")) {
+            if (!header.containsKey("si")) {
                 reqBuilder.header("si", RandomStringUtils.insecure().nextAlphanumeric(16));
             }
 
             HttpRequest req = reqBuilder.build();
-            HttpResponse<String> res;
-            res = client.send(req, HttpResponse.BodyHandlers.ofString());
+            HttpResponse<String> res = client.send(req, HttpResponse.BodyHandlers.ofString());
+            
             int status = res.statusCode();
             String dataString = res.body();
 
