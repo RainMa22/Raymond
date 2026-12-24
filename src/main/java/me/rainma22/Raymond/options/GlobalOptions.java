@@ -1,11 +1,13 @@
 package me.rainma22.Raymond.options;
 
+import org.json.JSONException;
 import org.json.JSONObject;
 import org.json.JSONPropertyIgnore;
 import org.json.JSONPropertyName;
 
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 
 public class GlobalOptions {
@@ -118,9 +120,14 @@ public class GlobalOptions {
         }
         Files.writeString(filePath, new JSONObject(this).toString(4));
     }
+
     @JSONPropertyIgnore
     private static GlobalOptions loadFromFile(Path filePath) throws IOException {
-        return JSONObject.fromJson(Files.readString(filePath), GlobalOptions.class);
+        try {
+            return JSONObject.fromJson(Files.readString(filePath), GlobalOptions.class);
+        } catch (JSONException ex) {
+            throw new IOException("Error when parsing JSON, try backing up the old config and regenerating a new one.", ex)
+        }
     }
 
     public void save() throws IOException {
