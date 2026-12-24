@@ -3,7 +3,9 @@ package me.rainma22.Raymond.commands;
 import me.rainma22.Raymond.QueuedMusicHandler;
 import me.rainma22.Raymond.options.GuildOptions;
 import net.dv8tion.jda.api.entities.Guild;
+import net.dv8tion.jda.api.entities.Member;
 import net.dv8tion.jda.api.entities.channel.Channel;
+import net.dv8tion.jda.api.entities.channel.concrete.TextChannel;
 import net.dv8tion.jda.api.entities.channel.concrete.VoiceChannel;
 import net.dv8tion.jda.api.entities.channel.middleman.AudioChannel;
 import net.dv8tion.jda.api.entities.channel.unions.MessageChannelUnion;
@@ -37,16 +39,18 @@ public class PlayCommand implements iCommand {
                     getDescription())).queue();
             return;
         }
+        String result = play(event.getGuild(), event.getMember(), msgChannel.asTextChannel(), cmds[1]);
+        msgChannel.sendMessage(result).queue();
+    }
+
+    public String play(Guild guild, Member member, TextChannel msgChannel, String rawUrl) {
         URL url;
         try {
-            url = new URI(cmds[1]).toURL();
+            url = new URI(rawUrl).toURL();
         } catch (MalformedURLException | URISyntaxException e) {
-            msgChannel.asTextChannel().sendMessage("bad Url: " +
-                    cmds[1]).queue();
-            return;
+            return "bad Url: " + rawUrl;
         }
 
-        Guild guild = event.getGuild();
         try {
             QueuedMusicHandler handler = handlerMap.get(guild);
             if (handler == null) {
@@ -55,37 +59,35 @@ public class PlayCommand implements iCommand {
                 for (Channel channel : guild.getChannels()) {
                     if (!(channel instanceof AudioChannel)) continue;
                     VoiceChannel channel1 = (VoiceChannel) channel;
-                    if (channel1.getMembers().contains(event.getMember())) {
+                    if (channel1.getMembers().contains(member)) {
                         vc = channel1;
                         break;
                     }
                 }
                 if (vc == null) {
-                    msgChannel.sendMessage(event.getAuthor().getAsMention() + ": Please be in a VC to do this!")
-                            .queue();
-                    return;
+                    return member.getAsMention() + ": Please be in a VC to do this!";
                 }
-                handler = new QueuedMusicHandler(manager, vc, msgChannel.asTextChannel());
+                handler = new QueuedMusicHandler(manager, vc, msgChannel);
                 handler.setVolume(guildOptions.getVolumeOf(guild));
             }
             handlerMap.put(guild, handler);
             int position = handler.queueURL(url);
             if (position == 0) {
-                msgChannel.sendMessage("Song Loaded: Playing Now!").queue();
+                return "Song Loaded: Playing Now!";
             } else {
-                msgChannel.sendMessage("Song Loaded: Added to Queue, position #" +
-                        position).queue();
+                return "Song Loaded: Added to Queue, position #" + position;
             }
         } catch (ExtractionException e) {
             Logger.getAnonymousLogger().log(Level.SEVERE, "ExtractionException was thrown", e);
-            msgChannel.sendMessage("ERROR! Extraction failed\n").queue();
-            handlerMap.get(guild).loadNextSong();
-
+            QueuedMusicHandler handler = handlerMap.get(guild);
+            if (handler != null) {
+                handler.loadNextSong();
+            }
+            return "ERROR! Extraction failed\n";
         } catch (IOException e) {
             Logger.getAnonymousLogger().log(Level.SEVERE, "IOException was thrown", e);
-            msgChannel.sendMessage("ERROR! "+e.getMessage() +"\n").queue();
+            return "ERROR! " + e.getMessage() + "\n";
         }
-
     }
 
     @Override

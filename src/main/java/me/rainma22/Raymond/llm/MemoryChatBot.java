@@ -17,18 +17,55 @@ import dev.langchain4j.model.chat.request.ChatRequest;
 import me.rainma22.Raymond.llm.memory.AbstractBotMemory;
 import me.rainma22.Raymond.llm.memory.DBBotMemory;
 import me.rainma22.Raymond.llm.tools.DecriptionTools;
+import me.rainma22.Raymond.llm.tools.MusicTools;
 import me.rainma22.Raymond.options.GlobalOptions;
 import net.dv8tion.jda.api.entities.Guild;
 
 import static me.rainma22.Raymond.llm.helpers.ContentFunction.wrap;
 
-public class MemoryChatBot implements Chattable {
+public class MemoryChatBot implements MusicToolsChattable {
     private AbstractBotMemory memory;
     private GlobalOptions globalOptions = GlobalOptions.getGlobalOptions();
     private final ChatModel MODEL = new ModelSelector().getModel(globalOptions.getLLM()).orElse(null);
 
     private boolean enabled = (MODEL != null);
     private DecriptionTools personalityTools;
+    private MusicTools musicTools = null;
+
+    public MusicTools getMusicTools() {
+        return musicTools;
+    }
+
+    public void refreshToolSpecs() {
+        toolSpecs.clear();
+        if (personalityTools != null) {
+            toolSpecs.addAll(ToolSpecifications.toolSpecificationsFrom(personalityTools));
+        }
+        if (musicTools != null) {
+            toolSpecs.addAll(ToolSpecifications.toolSpecificationsFrom(musicTools));
+        }
+    }
+
+    public void setMusicTools(MusicTools musicTools) {
+        this.musicTools = musicTools;
+        if (musicTools == null) {
+            toolMap.remove("QueueMusic");
+            toolMap.remove("SkipMusic");
+            toolMap.remove("Seek");
+            toolMap.remove("StopMusic");
+            toolMap.remove("ViewQueue");
+            toolMap.remove("SearchMusic");
+        } else {
+            toolMap.put("QueueMusic", wrap(musicTools::QueueMusicJson));
+            toolMap.put("SkipMusic", wrap(musicTools::SkipMusicJson));
+            toolMap.put("Seek", wrap(musicTools::SeekJson));
+            toolMap.put("StopMusic", wrap(musicTools::StopMusicJson));
+            toolMap.put("ViewQueue", wrap(musicTools::ViewQueueJson));
+            toolMap.put("SearchMusic", wrap(musicTools::SearchMusicJson));
+        }
+        refreshToolSpecs();
+    }
+
     private List<ToolSpecification> toolSpecs = new ArrayList<>();
     private Map<String, Function<String, List<Content>>> toolMap = new HashMap<>();
 
@@ -39,7 +76,7 @@ public class MemoryChatBot implements Chattable {
     public MemoryChatBot(AbstractBotMemory memory) {
         this.memory = memory;
         personalityTools = DecriptionTools.from(memory);
-        toolSpecs.addAll(ToolSpecifications.toolSpecificationsFrom(personalityTools));
+        this.refreshToolSpecs();
         toolMap.put("updateMemory", wrap(personalityTools::updateMemoryJson));
         toolMap.put("addMemory", wrap(personalityTools::addMemoryJson));
     }
@@ -66,10 +103,10 @@ public class MemoryChatBot implements Chattable {
                     var reqs = response.toolExecutionRequests();
                     for (var toolReq : reqs) {
                         memory.addMessage(ToolExecutionResultMessage.builder()
-                            .id(toolReq.id())
-                            .toolName(toolReq.name())
-                            .contents(toolMap.get(toolReq.name()).apply(toolReq.arguments()))
-                            .build());
+                                .id(toolReq.id())
+                                .toolName(toolReq.name())
+                                .contents(toolMap.get(toolReq.name()).apply(toolReq.arguments()))
+                                .build());
                     }
                 }
             } while (response.hasToolExecutionRequests());

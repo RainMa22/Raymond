@@ -2,7 +2,6 @@ package me.rainma22.Raymond.commands;
 
 import me.rainma22.Raymond.QueuedMusicHandler;
 import net.dv8tion.jda.api.entities.Guild;
-import net.dv8tion.jda.api.entities.channel.middleman.MessageChannel;
 import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
 
 import java.util.Map;
@@ -16,14 +15,20 @@ public class StopCommand implements iCommand{
 
     @Override
     public void accept(MessageReceivedEvent event, String[] cmds) {
-        QueuedMusicHandler handler = handlerMap.getOrDefault(event.getGuild(),null);
-        MessageChannel channel = event.getChannel();
-        if (handler == null){
-            channel.sendMessage("No Music is Playing!").queue();
-            return;
+        String result = stop(event.getGuild());
+        if (result != null) {
+            event.getChannel().sendMessage(result).queue();
+        }
+    }
+
+    public String stop(Guild guild) {
+        QueuedMusicHandler handler = handlerMap.getOrDefault(guild, null);
+        if (handler == null) {
+            return "No Music is Playing!";
         }
         handler.stop();
-        handlerMap.remove(event.getGuild());
+        handlerMap.remove(guild);
+        return null;
     }
 
     @Override
