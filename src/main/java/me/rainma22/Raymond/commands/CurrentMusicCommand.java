@@ -34,7 +34,7 @@ public class CurrentMusicCommand implements iCommand {
     public String getDescription(String separator) {
         return String.join(separator, "Get the currently playing music.",
             "Usage: `!playing`"
-        )
+        );
     }
 
     
