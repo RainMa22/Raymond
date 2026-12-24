@@ -4,8 +4,6 @@ import org.json.JSONObject;
 import org.json.JSONPropertyIgnore;
 import org.json.JSONPropertyName;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
-
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
