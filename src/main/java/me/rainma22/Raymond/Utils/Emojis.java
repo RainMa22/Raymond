@@ -1,5 +1,7 @@
 package me.rainma22.Raymond.Utils;
 
+import java.util.List;
+
 import net.dv8tion.jda.api.entities.emoji.Emoji;
 
 public class Emojis {
@@ -17,7 +19,7 @@ public class Emojis {
     public static Emoji SEVEN = Emoji.fromUnicode("7️⃣");
     public static Emoji EIGHT = Emoji.fromUnicode("8️⃣");
     public static Emoji NINE = Emoji.fromUnicode("9️⃣");
-    public static final Emoji[] ByNumber = new Emoji[] {
+    public static final List<Emoji> ByNumber = List.of(
             ZERO, ONE, TWO, THREE, FOUR, FIVE, SIX, SEVEN, EIGHT, NINE
-    };
+    );
 }

@@ -12,4 +12,6 @@ import java.util.function.Function;
 public abstract class Elicitation<T, R> implements Function<T, R> {
     protected Elicitation() {
     }
+
+    public abstract <V> V accept(ElicitationVisitor<R, V> visitor);
 }

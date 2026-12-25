@@ -3,17 +3,31 @@ package me.rainma22.Raymond.elicitation;
 import java.util.List;
 import java.util.function.Supplier;
 
+/**
+ * An {@link Elicitation} representing a 0-indexed list of selectable options.
+ *
+ * @param <R> result type produced by the selected option callback
+ */
 public class NumberedOptionElicitation<R> extends Elicitation<Integer, R> {
     private final List<Supplier<R>> options;
 
+    /**
+     * @param options ordered option callbacks; treated as an empty list if {@code null}
+     */
     public NumberedOptionElicitation(List<Supplier<R>> options) {
         this.options = options != null ? List.copyOf(options) : List.of();
     }
 
+    /** Returns an immutable view of the option callbacks. */
     public List<Supplier<R>> getOptions() {
         return options;
     }
 
+    /**
+     * Invokes the callback at {@code index}, returning {@code null} if that callback is {@code null}.
+     *
+     * @throws IndexOutOfBoundsException if {@code index} is negative or {@code >= options.size()}
+     */
     public R select(int index) {
         if (index < 0 || index >= options.size()) {
             throw new IndexOutOfBoundsException(
@@ -23,11 +37,19 @@ public class NumberedOptionElicitation<R> extends Elicitation<Integer, R> {
         return callback != null ? callback.get() : null;
     }
 
+    /**
+     * Dispatches to {@link #select(int)}, returning {@code null} if {@code index} is {@code null}.
+     */
     @Override
     public R apply(Integer index) {
         if (index == null) {
             return null;
         }
         return select(index);
+    }
+
+    @Override
+    public <V> V accept(ElicitationVisitor<R, V> visitor) {
+        return visitor.visit(this);
     }
 }

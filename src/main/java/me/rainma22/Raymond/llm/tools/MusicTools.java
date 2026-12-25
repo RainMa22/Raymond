@@ -45,7 +45,8 @@ public class MusicTools {
         if (currentChannel == null && !musicPlayer.hasActiveHandler(guild)) {
             return "Unable to start music: no channel context set via setContext.";
         }
-        return musicPlayer.play(guild, member, currentChannel != null ? currentChannel.asTextChannel() : null, song);
+        return musicPlayer.play(guild, member, currentChannel != null ? currentChannel.asTextChannel() : null, song)
+                .getResponse();
     }
 
     public String SkipMusicJson(JSONObject json) {

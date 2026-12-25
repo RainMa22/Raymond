@@ -1,5 +1,6 @@
 package me.rainma22.Raymond.commands;
 
+import me.rainma22.Raymond.helper.ToolResponse;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.Member;
 import net.dv8tion.jda.api.entities.channel.concrete.TextChannel;
@@ -21,11 +22,17 @@ public class PlayCommand implements iCommand {
                     getDescription())).queue();
             return;
         }
-        String result = play(event.getGuild(), event.getMember(), msgChannel.asTextChannel(), cmds[1]);
-        msgChannel.sendMessage(result).queue();
+        Member member = event.getMember();
+        ToolResponse<?> result = play(event.getGuild(), member, msgChannel.asTextChannel(), cmds[1]);
+        if (result.hasElicitation()) {
+            msgChannel.sendMessage(result.getResponse()).queue(msg ->
+                    result.getElicitation().accept(new CommandElicitationVisitor(commandExecutor, msg, member)));
+        } else {
+            msgChannel.sendMessage(result.getResponse()).queue();
+        }
     }
 
-    public String play(Guild guild, Member member, TextChannel msgChannel, String rawUrl) {
+    public ToolResponse<Boolean> play(Guild guild, Member member, TextChannel msgChannel, String rawUrl) {
         return commandExecutor.getMusicPlayer().play(guild, member, msgChannel, rawUrl);
     }
 
