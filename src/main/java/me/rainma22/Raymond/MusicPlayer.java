@@ -17,7 +17,6 @@ import org.schabi.newpipe.extractor.services.youtube.extractors.YoutubePlaylistE
 import org.schabi.newpipe.extractor.services.youtube.extractors.YoutubeStreamExtractor;
 import org.schabi.newpipe.extractor.stream.StreamInfoItem;
 
-
 import me.rainma22.Raymond.Debug.Debugger;
 import me.rainma22.Raymond.Utils.Emojis;
 import me.rainma22.Raymond.Utils.TimeStampUtils;
@@ -26,7 +25,7 @@ import me.rainma22.Raymond.commands.CommandExecutor;
 import me.rainma22.Raymond.extraction.ParsedYTURL;
 import me.rainma22.Raymond.extraction.Playlist;
 import me.rainma22.Raymond.extraction.Song;
-import me.rainma22.Raymond.extraction.YTSongURLUtils;
+import me.rainma22.Raymond.extraction.YTURLUtils;
 import me.rainma22.Raymond.extraction.YTURLParser;
 import me.rainma22.Raymond.extraction.YTURLValidator;
 import me.rainma22.Raymond.helper.MemberPlaylist;
@@ -89,6 +88,22 @@ public class MusicPlayer {
             return "the given url does not contain a valid video url";
     }
 
+    private String playSong(Guild guild, Member member, TextChannel msgChannel, Song song)
+            throws ExtractionException, IOException {
+        QueuedMusicHandler handler = getOrCreateHandler(guild, member, msgChannel);
+        if (handler == null) {
+            return member.getAsMention() + ": Please be in a VC to do this!";
+        }
+        int position = handler.queueSong(song);
+        String endMessage = "";
+        if (position == 0) {
+            endMessage += "Song Loaded: Playing " + song + " Now!";
+        } else {
+            endMessage += "Song Loaded: Added " + song + " to Queue, position #" + position;
+        }
+        return endMessage;
+    }
+
     private String playVideo(Guild guild, Member member, TextChannel msgChannel, ParsedYTURL parsed) {
         String santizedUrl = YTCommon.YOUTUBE_VIDEO_URL + parsed.getVideo_id() + "&t=" + parsed.getSeekSeconds();
         URL url;
@@ -103,12 +118,7 @@ public class MusicPlayer {
             extractor.fetchPage();
             String songName = extractor.getName();
             Song song = new Song(songName, url);
-            QueuedMusicHandler handler = getOrCreateHandler(guild, member, msgChannel);
-            if (handler == null) {
-                return member.getAsMention() + ": Please be in a VC to do this!";
-            }
-            int position = handler.queueSong(song);
-            String endMessage = "";
+            String endMessage = playSong(guild, member, msgChannel, song);
             if (parsed.hasPlayList()) {
                 try {
                     var playlistExtractor = service
@@ -156,13 +166,9 @@ public class MusicPlayer {
                                 });
                             });
                 } catch (Exception e) {
-                    endMessage = "playlist detected, but we couldn't extract it: " + e.getMessage();
+                    endMessage = String.join("\n",
+                            "\"playlist detected, but we couldn't extract it: \" + e.getMessage()", endMessage);
                 }
-            }
-            if (position == 0) {
-                endMessage += "Song Loaded: Playing " + song + " Now!";
-            } else {
-                endMessage += "Song Loaded: Added " + song + " to Queue, position #" + position;
             }
             return endMessage;
         } catch (ExtractionException e) {
@@ -241,7 +247,7 @@ public class MusicPlayer {
                         continue;
                     } else if (addItems > 0) {
                         URL itemUrl = URI.create(item.getUrl()).toURL();
-                        if (skipSongs.stream().anyMatch(s -> YTSongURLUtils.sameVideo(s.url(), itemUrl))) {
+                        if (skipSongs.stream().anyMatch(s -> YTURLUtils.sameVideo(s.url(), itemUrl))) {
                             ogSeekItems++;
                             continue;
                         }
@@ -325,7 +331,7 @@ public class MusicPlayer {
         try {
             guildOptions.save();
         } catch (IOException ignored) {
-            //...
+            // ...
         }
         return String.format(VOLUME_SET_MSG, volume);
     }

@@ -47,5 +47,4 @@ public class ParsedYTURL {
     public void setSeekSeconds(int seekSeconds) {
         this.seekSeconds = seekSeconds;
     }
-
 }

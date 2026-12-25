@@ -15,7 +15,8 @@ public class getQueueCommand implements iCommand {
     }
 
     public void accept(MessageReceivedEvent event, String[] cmds) {
-        event.getChannel().sendMessage(getQueueString(event.getGuild())).queue();
+        event.getChannel().sendMessage(getQueueString(event.getGuild()))
+                .setSuppressEmbeds(true).queue();
     }
 
     @Override

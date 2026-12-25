@@ -21,7 +21,7 @@ public class YTURLParser {
         try {
             return Integer.parseInt(s);
         } catch (NumberFormatException e) {
-            debug.warn("Exception when paring '" + s + "' as int': " + e);
+            // debug.warn("Exception when parsing '" + s + "' as int': " + e);
             return 0;
         }
     }

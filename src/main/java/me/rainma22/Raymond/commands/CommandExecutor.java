@@ -1,7 +1,9 @@
 package me.rainma22.Raymond.commands;
 
+import me.rainma22.Raymond.MusicFinder;
 import me.rainma22.Raymond.MusicPlayer;
 import me.rainma22.Raymond.QueuedMusicHandler;
+import me.rainma22.Raymond.helper.GuildQuery;
 import me.rainma22.Raymond.helper.MemberPlaylist;
 import me.rainma22.Raymond.helper.SkipCondition;
 import me.rainma22.Raymond.llm.MusicToolsChattable;
@@ -21,11 +23,14 @@ public class CommandExecutor {
     private final Map<Guild, MusicToolsChattable> chatBotMap = new HashMap<>();
     private final LRUMap<Long, Consumer<MessageReactionAddEvent>> messageReactionMap = new LRUMap<>(32);
     private final LRUMap<MemberPlaylist, SkipCondition> playlistPaginations = new LRUMap<>(64);
+    private final LRUMap<GuildQuery, SkipCondition> queryPagination = new LRUMap<>(32);
     private final MusicPlayer musicPlayer = new MusicPlayer(this);
+    private final MusicFinder musicFinder = new MusicFinder(this);
     private final ChatCommand chatCommand = new ChatCommand(this);
 
     public CommandExecutor() {
         supportedCommands.put("!play", new PlayCommand(this));
+        supportedCommands.put("!search", new SearchCommand(this));
         supportedCommands.put("!playing", new CurrentMusicCommand(this));
         supportedCommands.put("!queue", new getQueueCommand(this));
         supportedCommands.put("!skip", new SkipCommand(this));
@@ -67,6 +72,10 @@ public class CommandExecutor {
         return musicPlayer;
     }
 
+    public MusicFinder getMusicFinder() {
+        return musicFinder;
+    }
+
     public void addHandler(Guild guild, QueuedMusicHandler handler) {
         handlerMap.put(guild, handler);
     }
@@ -105,5 +114,17 @@ public class CommandExecutor {
 
     public SkipCondition removePlaylistPagination(MemberPlaylist memberPlaylist) {
         return playlistPaginations.remove(memberPlaylist);
+    }
+
+    public void addQueryPagination(GuildQuery guildQuery, SkipCondition skipCondition) {
+        queryPagination.put(guildQuery, skipCondition);
+    }
+
+    public SkipCondition getQueryPagination(GuildQuery guildQuery) {
+        return queryPagination.get(guildQuery);
+    }
+
+    public SkipCondition removeQueryPagination(GuildQuery guildQuery) {
+        return queryPagination.remove(guildQuery);
     }
 }

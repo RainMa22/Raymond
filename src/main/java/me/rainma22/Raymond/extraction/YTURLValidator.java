@@ -3,14 +3,15 @@ package me.rainma22.Raymond.extraction;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.PrintStream;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.StringJoiner;
+import java.util.Optional;
 
 import org.schabi.newpipe.extractor.NewPipe;
+import org.schabi.newpipe.extractor.ServiceList;
 import org.schabi.newpipe.extractor.exceptions.ExtractionException;
-import org.schabi.newpipe.extractor.services.youtube.extractors.YoutubePlaylistExtractor;
 import org.schabi.newpipe.extractor.services.youtube.extractors.YoutubeStreamExtractor;
 import org.schabi.newpipe.extractor.stream.ContentAvailability;
 
@@ -59,7 +60,7 @@ public class YTURLValidator {
         try {
             List<String> issues = new ArrayList<>();
             var service = NewPipe.getService("YouTube");
-            YoutubePlaylistExtractor extractor = (YoutubePlaylistExtractor) service.getPlaylistExtractor(
+            var extractor = service.getPlaylistExtractor(
                     YOUTUBE_PLAYLIST_URL + playlist_id);
             // if
             // (extractor.getContentAvailability().equals(ContentAvailability.MEMBERSHIP))
@@ -81,5 +82,41 @@ public class YTURLValidator {
             ps.close();
             return List.of(new String(bos.toByteArray(), StandardCharsets.UTF_8));
         }
+    }
+
+    public static Optional<Song> getValidatedSong(ParsedYTURL parsed) {
+        var service = ServiceList.YouTube;
+        if (!checkVideoValidity(parsed.getVideo_id()).isEmpty())
+            return Optional.empty();
+        try {
+            var songUrl = YOUTUBE_VIDEO_URL + parsed.getVideo_id();
+            var extractor = service.getStreamExtractor(songUrl);
+            extractor.fetchPage();
+            return Optional.of(new Song(extractor.getName(), URI.create(songUrl).toURL()));
+        } catch (Exception e) {
+            return Optional.empty();
+        }
+    }
+
+    public static Optional<Playlist> getValidatedPlaylist(ParsedYTURL parsed) {
+        var service = ServiceList.YouTube;
+        if (!checkPlaylistValidity(parsed.getPlaylist_id()).isEmpty())
+            return Optional.empty();
+        try {
+            var playlistUrl = YOUTUBE_PLAYLIST_URL + parsed.getPlaylist_id();
+            var extractor = service.getPlaylistExtractor(playlistUrl);
+            extractor.fetchPage();
+            return Optional.of(new Playlist(extractor.getName(), URI.create(playlistUrl).toURL()));
+        } catch (Exception e) {
+            return Optional.empty();
+        }
+    }
+
+    public static Optional<SongOrPlaylist> getValidated(ParsedYTURL parsed) {
+        var song = getValidatedSong(parsed);
+        var playlist = getValidatedPlaylist(parsed);
+        if (song.isEmpty() && playlist.isEmpty())
+            return Optional.empty();
+        return Optional.of(new SongOrPlaylist(song.orElse(null), playlist.orElse(null)));
     }
 }
