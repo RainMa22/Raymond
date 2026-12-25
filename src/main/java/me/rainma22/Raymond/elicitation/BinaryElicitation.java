@@ -1,33 +1,37 @@
 package me.rainma22.Raymond.elicitation;
 
-import java.util.function.Consumer;
+import java.util.function.Supplier;
 
-public class BinaryElicitation<T> extends Elicitation<T> {
-    private final Consumer<T> yesCallback;
-    private final Consumer<T> noCallback;
+public class BinaryElicitation<R> extends Elicitation<Boolean, R> {
+    private final Supplier<R> yesCallback;
+    private final Supplier<R> noCallback;
 
-    public BinaryElicitation(Consumer<T> yesCallback, Consumer<T> noCallback) {
+    public BinaryElicitation(Supplier<R> yesCallback, Supplier<R> noCallback) {
         this.yesCallback = yesCallback;
         this.noCallback = noCallback;
     }
 
-    public Consumer<T> getYesCallback() {
+    public Supplier<R> getYesCallback() {
         return yesCallback;
     }
 
-    public Consumer<T> getNoCallback() {
+    public Supplier<R> getNoCallback() {
         return noCallback;
     }
 
-    public void yes(T context) {
-        if (yesCallback != null) {
-            yesCallback.accept(context);
-        }
+    public R yes() {
+        return yesCallback != null ? yesCallback.get() : null;
     }
 
-    public void no(T context) {
-        if (noCallback != null) {
-            noCallback.accept(context);
+    public R no() {
+        return noCallback != null ? noCallback.get() : null;
+    }
+
+    @Override
+    public R apply(Boolean choice) {
+        if (choice == null) {
+            return null;
         }
+        return choice ? yes() : no();
     }
 }
