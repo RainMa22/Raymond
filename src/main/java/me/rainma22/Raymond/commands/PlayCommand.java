@@ -2,6 +2,7 @@ package me.rainma22.Raymond.commands;
 
 import me.rainma22.Raymond.QueuedMusicHandler;
 import me.rainma22.Raymond.Utils.YTCommon;
+import me.rainma22.Raymond.extraction.ParsedYTURL;
 import me.rainma22.Raymond.extraction.YTURLParser;
 import me.rainma22.Raymond.extraction.YTURLValidator;
 import me.rainma22.Raymond.options.GuildOptions;
@@ -14,7 +15,10 @@ import net.dv8tion.jda.api.entities.channel.middleman.AudioChannel;
 import net.dv8tion.jda.api.entities.channel.unions.MessageChannelUnion;
 import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
 import net.dv8tion.jda.api.managers.AudioManager;
+
+import org.schabi.newpipe.extractor.NewPipe;
 import org.schabi.newpipe.extractor.exceptions.ExtractionException;
+import org.schabi.newpipe.extractor.services.youtube.extractors.YoutubeStreamExtractor;
 
 import java.io.IOException;
 import java.net.MalformedURLException;
@@ -70,13 +74,22 @@ public class PlayCommand implements iCommand {
             warnings.forEach(joiner::add);
             return joiner.toString();
         }
+        return playVideo(guild, member, msgChannel, parsed);
+    }
+
+    private String playVideo(Guild guild, Member member, TextChannel msgChannel, ParsedYTURL parsed) {
         String santizedUrl = YTCommon.YOUTUBE_VIDEO_URL + parsed.getVideo_id() + "&t=" + parsed.getSeekSeconds();
+        URL url;
         try {
             url = URI.create(santizedUrl).toURL();
         } catch (MalformedURLException e) {
             return "Failed to create URI from sanitzed URL: " + santizedUrl + " : " + e;
         }
         try {
+            var service = NewPipe.getService("YouTube");
+            var extractor = (YoutubeStreamExtractor) service.getStreamExtractor(santizedUrl);
+            extractor.fetchPage();
+            String songName = extractor.getName();
             QueuedMusicHandler handler = handlerMap.get(guild);
             if (handler == null) {
                 AudioManager manager = guild.getAudioManager();
@@ -103,9 +116,9 @@ public class PlayCommand implements iCommand {
                 endMessage = "**WARNING**: playlist is not supported yet! Adding the given song only\n\n";
             }
             if (position == 0) {
-                endMessage += "Song Loaded: Playing Now!";
+                endMessage += "Song Loaded: Playing " + songName + " Now!";
             } else {
-                endMessage += "Song Loaded: Added to Queue, position #" + position;
+                endMessage += "Song Loaded: Added " + songName + " to Queue, position #" + position;
             }
             return endMessage;
         } catch (ExtractionException e) {
@@ -119,6 +132,15 @@ public class PlayCommand implements iCommand {
             Logger.getAnonymousLogger().log(Level.SEVERE, "IOException was thrown", e);
             return "ERROR! " + e.getMessage() + "\n";
         }
+    }
+
+    private String loadPlaylist(Guild guild, Member member, TextChannel msgChannel, ParsedYTURL parsed)
+            throws ExtractionException {
+        String sanitizedURL = YTCommon.YOUTUBE_PLAYLIST_URL + parsed.getPlaylist_id();
+        var service = NewPipe.getService("YouTube");
+        var extractor = service.getPlaylistExtractor(sanitizedURL);
+
+        return "";
     }
 
     @Override

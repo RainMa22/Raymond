@@ -6,6 +6,7 @@ import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.StringJoiner;
 
 import org.schabi.newpipe.extractor.NewPipe;
 import org.schabi.newpipe.extractor.exceptions.ExtractionException;
@@ -37,8 +38,9 @@ public class YTURLValidator {
                 issues.add("Paid content");
             else if (extractor.getContentAvailability().equals(ContentAvailability.UPCOMING))
                 issues.add("Upcoming content");
-            // else if (extractor.getContentAvailability().equals(ContentAvailability.UNKNOWN))
-                // issues.add("Unknown content");
+            // else if
+            // (extractor.getContentAvailability().equals(ContentAvailability.UNKNOWN))
+            // issues.add("Unknown content");
 
             if (extractor.getAudioStreams().isEmpty() && extractor.getVideoStreams().isEmpty())
                 issues.add("no valid stream exists");

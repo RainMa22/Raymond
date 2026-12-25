@@ -3,17 +3,24 @@ package me.rainma22.Raymond;
 import me.rainma22.Raymond.commands.*;
 import me.rainma22.Raymond.llm.MusicToolsChattable;
 import net.dv8tion.jda.api.entities.Guild;
+import net.dv8tion.jda.api.entities.Message;
 import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
+import net.dv8tion.jda.api.events.message.react.MessageReactionAddEvent;
 import net.dv8tion.jda.api.hooks.ListenerAdapter;
+
+import org.apache.commons.collections4.map.LRUMap;
 import org.apache.commons.collections4.map.LinkedMap;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.Consumer;
 
 public class MusicBot extends ListenerAdapter {
     private Map<String, iCommand> supportedCommands = new LinkedMap<>();
     private Map<Guild, QueuedMusicHandler> handlerMap = new HashMap<>();
     private Map<Guild, MusicToolsChattable> chatBotMap = new HashMap<>();
+    private LRUMap<Message, Consumer<MessageReactionAddEvent>> messageReactionMap = new LRUMap<>(32);
+    // private LRUMap<Message, Consumer<MessageReactionAddEvent>> messageReactionMap = new LRUMap<>(32);
 
     private ChatCommand chatCommand = new ChatCommand(handlerMap, chatBotMap);
 
@@ -56,4 +63,12 @@ public class MusicBot extends ListenerAdapter {
                 new iCommand() {
                 }).accept(event, cmds);
     }
+
+    @Override
+    public void onMessageReactionAdd(MessageReactionAddEvent event) {
+        // TODO Auto-generated method stub
+        super.onMessageReactionAdd(event);
+    }
+
+    
 }
