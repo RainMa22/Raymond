@@ -1,6 +1,5 @@
 package me.rainma22.Raymond.commands;
 
-import me.rainma22.Raymond.QueuedMusicHandler;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
 
@@ -20,13 +19,7 @@ public class StopCommand implements iCommand{
     }
 
     public String stop(Guild guild) {
-        QueuedMusicHandler handler = commandExecutor.getHandler(guild);
-        if (handler == null) {
-            return "No Music is Playing!";
-        }
-        handler.stop();
-        commandExecutor.removeHandler(guild);
-        return null;
+        return commandExecutor.getMusicPlayer().stop(guild);
     }
 
     @Override

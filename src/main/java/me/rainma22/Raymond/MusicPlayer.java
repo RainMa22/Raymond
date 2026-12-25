@@ -5,6 +5,7 @@ import java.net.MalformedURLException;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.net.URL;
+import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.StringJoiner;
 
@@ -19,6 +20,7 @@ import org.schabi.newpipe.extractor.stream.StreamInfoItem;
 
 import me.rainma22.Raymond.Debug.Debugger;
 import me.rainma22.Raymond.Utils.Emojis;
+import me.rainma22.Raymond.Utils.TimeStampUtils;
 import me.rainma22.Raymond.Utils.YTCommon;
 import me.rainma22.Raymond.commands.CommandExecutor;
 import me.rainma22.Raymond.extraction.ParsedYTURL;
@@ -41,6 +43,10 @@ import net.dv8tion.jda.api.managers.AudioManager;
 
 public class MusicPlayer {
     private static final Debugger debug = Debugger.getInstance();
+    public static final int VOLUME_MAX = 150;
+    private static final String VOLUME_SET_MSG = "Volume Set to %.2f%%";
+    public static final String VOLUME_OUT_OF_RANGE_ERR = "Desired Volume not in valid range!";
+    private static final String NO_MUSIC_PLAYING_ERR = "No Music is Playing!";
     private final CommandExecutor commandExecutor;
     private final GuildOptions guildOptions;
 
@@ -259,5 +265,106 @@ public class MusicPlayer {
         }
         return String.format("added %d items after skipping %d items.", 20 - addItems, ogSeekItems - seekItems);
 
+    }
+
+    public String skip(Guild guild) {
+        QueuedMusicHandler handler = commandExecutor.getHandler(guild);
+        if (handler == null) {
+            return "No Song Playing!";
+        }
+        Song nextSong = handler.loadNextSong();
+        if (nextSong == null) {
+            return "No More Songs in Queue!";
+        } else {
+            return "Song Skipped! Now Playing: " + nextSong;
+        }
+    }
+
+    public String seek(Guild guild, String rawTimestamp) {
+        QueuedMusicHandler handler = commandExecutor.getHandler(guild);
+        if (handler == null) {
+            return NO_MUSIC_PLAYING_ERR;
+        }
+        float seekTo;
+        try {
+            seekTo = TimeStampUtils.asSecond(rawTimestamp);
+        } catch (NumberFormatException formatException) {
+            return "Invalid Timestamp: " + rawTimestamp + "!";
+        } catch (DateTimeParseException dtpe) {
+            return "Unable to parse duration String: " + rawTimestamp.toUpperCase();
+        }
+        handler.seekCurrentMusic(seekTo);
+        return String.format("Seeking to %s(%.02f Seconds).", rawTimestamp, seekTo);
+    }
+
+    public String stop(Guild guild) {
+        QueuedMusicHandler handler = commandExecutor.getHandler(guild);
+        if (handler == null) {
+            return NO_MUSIC_PLAYING_ERR;
+        }
+        handler.stop();
+        commandExecutor.removeHandler(guild);
+        return null;
+    }
+
+    public String getVolume(Guild guild) {
+        int currentVolumePercent = Math.round(guildOptions.getVolumeOf(guild) * 100);
+        return "Current Volume is " + currentVolumePercent + "%";
+    }
+
+    public String setVolume(Guild guild, float volume) {
+        if (volume < 0 || volume > VOLUME_MAX) {
+            return VOLUME_OUT_OF_RANGE_ERR;
+        }
+        QueuedMusicHandler handler = commandExecutor.getHandler(guild);
+        if (handler == null) {
+            return NO_MUSIC_PLAYING_ERR;
+        }
+        handler.setVolume(volume / 100);
+        guildOptions.setVolumeOf(guild, volume / 100);
+        try {
+            guildOptions.save();
+        } catch (IOException ignored) {
+            //...
+        }
+        return String.format(VOLUME_SET_MSG, volume);
+    }
+
+    public String getQueueString(Guild guild) {
+        QueuedMusicHandler handler = commandExecutor.getHandler(guild);
+        if (handler == null) {
+            return "No song is currently playing";
+        }
+        var songs = List.copyOf(handler.getSongQueue());
+        if (songs.isEmpty()) {
+            return "No song is currently playing";
+        }
+        StringJoiner joiner = new StringJoiner("\n - ");
+        joiner.add("## Currently in Queue: ");
+        for (int i = 0; i < songs.size(); i++) {
+            var song = songs.get(i).toString();
+            if (i == 0) {
+                joiner.add("playing: " + song);
+            } else {
+                joiner.add(song);
+            }
+        }
+        return joiner.toString();
+    }
+
+    public String getCurrentMusicString(Guild guild) {
+        QueuedMusicHandler handler = commandExecutor.getHandler(guild);
+        if (handler == null) {
+            return "No song is currently playing";
+        }
+        var song = handler.getSongQueue().poll();
+        if (song == null) {
+            return "No song is currently playing";
+        }
+        return "Currently playing " + song;
+    }
+
+    public boolean hasActiveHandler(Guild guild) {
+        return commandExecutor.getHandler(guild) != null;
     }
 }

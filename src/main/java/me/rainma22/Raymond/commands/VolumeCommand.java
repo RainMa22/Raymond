@@ -1,27 +1,17 @@
 package me.rainma22.Raymond.commands;
 
-import me.rainma22.Raymond.QueuedMusicHandler;
-import me.rainma22.Raymond.options.GuildOptions;
+import me.rainma22.Raymond.MusicPlayer;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.channel.concrete.TextChannel;
 import net.dv8tion.jda.api.entities.channel.unions.MessageChannelUnion;
 import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
 
-import java.io.IOException;
-
 public class VolumeCommand implements iCommand{
     private final CommandExecutor commandExecutor;
-    private static final int VOLUME_MAX = 150;
-    private static final String USAGE_MSG = String.format("To change volume: `!volume [0-%d]`", VOLUME_MAX);
-    private static final String VOLUME_SET_MSG = "Volume Set to %.2f%%";
-    private static final String BAD_COMMAND_ERR = "Bad Volume Command!";
-    private static final String VOLUME_OUT_OF_RANGE_ERR = "Desired Volume not in valid range!";
-    private static final String NO_MUSIC_PLAYING_ERR = "No Music is Playing!";
-    private GuildOptions guildOptions;
+    private static final String USAGE_MSG = String.format("To change volume: `!volume [0-%d]`", MusicPlayer.VOLUME_MAX);
 
     public VolumeCommand(CommandExecutor commandExecutor){
         this.commandExecutor = commandExecutor;
-        guildOptions = GuildOptions.getGuildOptions();
     }
 
     private void printUsage(TextChannel channel){
@@ -39,32 +29,17 @@ public class VolumeCommand implements iCommand{
         float volume = Float.parseFloat(cmds[1]);
         String result = setVolume(event.getGuild(), volume);
         msgChannel.sendMessage(result).queue();
-        if (VOLUME_OUT_OF_RANGE_ERR.equals(result)) {
+        if (MusicPlayer.VOLUME_OUT_OF_RANGE_ERR.equals(result)) {
             printUsage(msgChannel.asTextChannel());
         }
     }
 
     public String getVolume(Guild guild) {
-        int currentVolumePercent = Math.round(guildOptions.getVolumeOf(guild) * 100);
-        return "Current Volume is " + currentVolumePercent + "%";
+        return commandExecutor.getMusicPlayer().getVolume(guild);
     }
 
     public String setVolume(Guild guild, float volume) {
-        if (volume < 0 || volume > VOLUME_MAX) {
-            return VOLUME_OUT_OF_RANGE_ERR;
-        }
-        QueuedMusicHandler handler = commandExecutor.getHandler(guild);
-        if (handler == null) {
-            return NO_MUSIC_PLAYING_ERR;
-        }
-        handler.setVolume(volume / 100);
-        guildOptions.setVolumeOf(guild, volume / 100);
-        try {
-            guildOptions.save();
-        } catch (IOException ignored) {
-            //...
-        }
-        return String.format(VOLUME_SET_MSG, volume);
+        return commandExecutor.getMusicPlayer().setVolume(guild, volume);
     }
 
     @Override

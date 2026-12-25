@@ -29,7 +29,7 @@ public final class ChatCommand implements iCommand {
         MusicToolsChattable chatBot = commandExecutor.getChatBot(guild);
         if (chatBot == null) {
             var bot = new MemoryChatBot(guild);
-            bot.setMusicTools(new MusicTools(guild, commandExecutor));
+            bot.setMusicTools(new MusicTools(guild, commandExecutor.getMusicPlayer()));
             chatBot = bot;
             commandExecutor.addChatBot(guild, chatBot);
         }

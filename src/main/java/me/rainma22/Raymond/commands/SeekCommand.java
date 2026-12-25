@@ -1,17 +1,11 @@
 package me.rainma22.Raymond.commands;
 
-import me.rainma22.Raymond.QueuedMusicHandler;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
-
-import java.time.Duration;
-import java.time.format.DateTimeParseException;
-import java.util.Set;
 
 public class SeekCommand implements iCommand {
     private final CommandExecutor commandExecutor;
     private static final String USAGE_STRING = "Usage:`!seek [[hour]H][[minute]M][[second][S]]`";
-    private static final Set<String> VALID_SUFFIXES = Set.of("H","M","S");
     public SeekCommand(CommandExecutor commandExecutor) {
         this.commandExecutor = commandExecutor;
     }
@@ -27,25 +21,7 @@ public class SeekCommand implements iCommand {
     }
 
     public String seek(Guild guild, String rawTimestamp) {
-        QueuedMusicHandler handler = commandExecutor.getHandler(guild);
-        if (handler == null) {
-            return "No Music is Playing!";
-        }
-        float seekTo;
-        String timestampString = rawTimestamp.toUpperCase();
-        try {
-            if (!VALID_SUFFIXES.contains(timestampString.substring(timestampString.length() - 1))) {
-                timestampString += "S";
-            }
-            seekTo = (float) Duration.parse("PT" + timestampString).getSeconds();
-            if (seekTo < 0) throw new NumberFormatException();
-        } catch (NumberFormatException formatException) {
-            return "Invalid Timestamp: " + rawTimestamp + "!";
-        } catch (DateTimeParseException dtpe) {
-            return "Unable to parse duration String: " + timestampString;
-        }
-        handler.seekCurrentMusic(seekTo);
-        return String.format("Seeking to %s(%.02f Seconds).", rawTimestamp, seekTo);
+        return commandExecutor.getMusicPlayer().seek(guild, rawTimestamp);
     }
 
     @Override

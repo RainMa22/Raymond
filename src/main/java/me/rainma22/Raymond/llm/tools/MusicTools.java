@@ -2,13 +2,7 @@ package me.rainma22.Raymond.llm.tools;
 
 import dev.langchain4j.agent.tool.P;
 import dev.langchain4j.agent.tool.Tool;
-import me.rainma22.Raymond.commands.CommandExecutor;
-import me.rainma22.Raymond.commands.PlayCommand;
-import me.rainma22.Raymond.commands.SeekCommand;
-import me.rainma22.Raymond.commands.SkipCommand;
-import me.rainma22.Raymond.commands.StopCommand;
-import me.rainma22.Raymond.commands.VolumeCommand;
-import me.rainma22.Raymond.commands.getQueueCommand;
+import me.rainma22.Raymond.MusicPlayer;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.Member;
 import net.dv8tion.jda.api.entities.User;
@@ -18,25 +12,13 @@ import org.json.JSONObject;
 
 public class MusicTools {
     private final Guild guild;
-    private final CommandExecutor commandExecutor;
-    private final PlayCommand playCommand;
-    private final SkipCommand skipCommand;
-    private final SeekCommand seekCommand;
-    private final StopCommand stopCommand;
-    private final VolumeCommand volumeCommand;
-    private final getQueueCommand getQueueCommand;
+    private final MusicPlayer musicPlayer;
     private User currentUser;
     private MessageChannelUnion currentChannel;
 
-    public MusicTools(Guild guild, CommandExecutor commandExecutor) {
+    public MusicTools(Guild guild, MusicPlayer musicPlayer) {
         this.guild = guild;
-        this.commandExecutor = commandExecutor;
-        this.playCommand = new PlayCommand(commandExecutor);
-        this.skipCommand = new SkipCommand(commandExecutor);
-        this.seekCommand = new SeekCommand(commandExecutor);
-        this.stopCommand = new StopCommand(commandExecutor);
-        this.volumeCommand = new VolumeCommand(commandExecutor);
-        this.getQueueCommand = new getQueueCommand(commandExecutor);
+        this.musicPlayer = musicPlayer;
     }
 
     public void setContext(User user, MessageChannelUnion channel) {
@@ -60,10 +42,10 @@ public class MusicTools {
         if (member == null) {
             return "User is not a member of guild: " + guild.getName();
         }
-        if (currentChannel == null && commandExecutor.getHandler(guild) == null) {
+        if (currentChannel == null && !musicPlayer.hasActiveHandler(guild)) {
             return "Unable to start music: no channel context set via setContext.";
         }
-        return playCommand.play(guild, member, currentChannel != null ? currentChannel.asTextChannel() : null, song);
+        return musicPlayer.play(guild, member, currentChannel != null ? currentChannel.asTextChannel() : null, song);
     }
 
     public String SkipMusicJson(JSONObject json) {
@@ -77,7 +59,7 @@ public class MusicTools {
         if (authError != null) {
             return authError;
         }
-        return skipCommand.skip(guild);
+        return musicPlayer.skip(guild);
     }
 
     public String SeekJson(JSONObject json) {
@@ -92,7 +74,7 @@ public class MusicTools {
         if (authError != null) {
             return authError;
         }
-        return seekCommand.seek(guild, timeStamp);
+        return musicPlayer.seek(guild, timeStamp);
     }
 
     public String StopMusicJson(JSONObject json) {
@@ -106,7 +88,7 @@ public class MusicTools {
         if (authError != null) {
             return authError;
         }
-        String result = stopCommand.stop(guild);
+        String result = musicPlayer.stop(guild);
         return result != null ? result : "Music stopped and queue cleared.";
     }
 
@@ -121,7 +103,7 @@ public class MusicTools {
         if (authError != null) {
             return authError;
         }
-        return getQueueCommand.getQueueString(guild);
+        return musicPlayer.getQueueString(guild);
     }
 
     public String SearchMusicJson(JSONObject json) {
@@ -150,7 +132,7 @@ public class MusicTools {
         if (authError != null) {
             return authError;
         }
-        return volumeCommand.getVolume(guild);
+        return musicPlayer.getVolume(guild);
     }
 
     public String SetVolumeToolJson(JSONObject json) {
@@ -165,7 +147,7 @@ public class MusicTools {
         if (authError != null) {
             return authError;
         }
-        return volumeCommand.setVolume(guild, volume);
+        return musicPlayer.setVolume(guild, volume);
     }
 
     private String checkAuthorization(String userId) {
