@@ -11,10 +11,6 @@ public class SongOrPlaylist {
         this.playlist = playlist;
     }
 
-    // public static SongOrPlaylist assumedValid(ParsedYTURL parsed) {
-        // return new SongOrPlaylist(song, playlist)
-    // }
-
     public String toString() {
         StringJoiner joiner = new StringJoiner(" with ");
         if (song != null)

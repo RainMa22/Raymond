@@ -47,11 +47,6 @@ public class YTURLValidator {
                 issues.add("no valid stream exists");
             return issues;
         } catch (IOException | ExtractionException | ParsingException e) {
-            // ByteArrayOutputStream bos = new ByteArrayOutputStream();
-            // PrintStream ps = new PrintStream(bos);
-            // e.printStackTrace(ps);
-            // ps.close();
-            // return List.of(new String(bos.toByteArray(), StandardCharsets.UTF_8));
             return List.of(e.toString() + e.getMessage());
         }
     }
