@@ -8,10 +8,9 @@ import net.dv8tion.jda.api.entities.channel.unions.MessageChannelUnion;
 import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
 
 import java.io.IOException;
-import java.util.Map;
 
 public class VolumeCommand implements iCommand{
-    private final Map<Guild, QueuedMusicHandler> handlerMap;
+    private final CommandExecutor commandExecutor;
     private static final int VOLUME_MAX = 150;
     private static final String USAGE_MSG = String.format("To change volume: `!volume [0-%d]`", VOLUME_MAX);
     private static final String VOLUME_SET_MSG = "Volume Set to %.2f%%";
@@ -20,8 +19,8 @@ public class VolumeCommand implements iCommand{
     private static final String NO_MUSIC_PLAYING_ERR = "No Music is Playing!";
     private GuildOptions guildOptions;
 
-    public VolumeCommand(Map<Guild,QueuedMusicHandler> handlerMap){
-        this.handlerMap = handlerMap;
+    public VolumeCommand(CommandExecutor commandExecutor){
+        this.commandExecutor = commandExecutor;
         guildOptions = GuildOptions.getGuildOptions();
     }
 
@@ -54,7 +53,7 @@ public class VolumeCommand implements iCommand{
         if (volume < 0 || volume > VOLUME_MAX) {
             return VOLUME_OUT_OF_RANGE_ERR;
         }
-        QueuedMusicHandler handler = handlerMap.getOrDefault(guild, null);
+        QueuedMusicHandler handler = commandExecutor.getHandler(guild);
         if (handler == null) {
             return NO_MUSIC_PLAYING_ERR;
         }

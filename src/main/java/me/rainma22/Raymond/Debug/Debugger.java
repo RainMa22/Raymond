@@ -36,12 +36,22 @@ public class Debugger {
         logLevel = newLevel;
     }
 
-    public void log(Object x) {
-        log(x, LOG);
+    public void log(Object... x) {
+        for (var y : x) {
+            log(y, LOG);
+        }
     }
 
-    public void warn(Object x) {
-        log(x, WARNING);
+    public void warn(Object... x) {
+        for (var y : x) {
+            log(y, WARNING);
+        }
+    }
+
+    public void error(Object... x) {
+        for (var y : x) {
+            log(y, ERROR);
+        }
     }
 
     public void log(Object x, int logLevel) {
@@ -56,7 +66,7 @@ public class Debugger {
 
     public void LogStreamInfo(VideoStream stream) {
         if (stream == null) {
-            log(null);
+            // log(null);
         } else {
             log(String.join(" ", stream.getContent(), stream.getCodec(), stream.getQuality(), stream.getResolution(),
                     String.valueOf(stream.getBitrate())));
@@ -65,7 +75,7 @@ public class Debugger {
 
     public void LogStreamInfo(AudioStream stream) {
         if (stream == null) {
-            log(null);
+            // log(null);
         } else {
             log(String.join(" ", stream.getContent(), stream.getCodec(), stream.getQuality(),
                     String.valueOf(stream.getBitrate())));

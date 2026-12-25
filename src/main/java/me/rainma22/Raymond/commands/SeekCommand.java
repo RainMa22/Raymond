@@ -6,15 +6,14 @@ import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
 
 import java.time.Duration;
 import java.time.format.DateTimeParseException;
-import java.util.Map;
 import java.util.Set;
 
 public class SeekCommand implements iCommand {
-    private Map<Guild, QueuedMusicHandler> handlerMap;
+    private final CommandExecutor commandExecutor;
     private static final String USAGE_STRING = "Usage:`!seek [[hour]H][[minute]M][[second][S]]`";
     private static final Set<String> VALID_SUFFIXES = Set.of("H","M","S");
-    public SeekCommand(Map<Guild, QueuedMusicHandler> handlerMap) {
-        this.handlerMap = handlerMap;
+    public SeekCommand(CommandExecutor commandExecutor) {
+        this.commandExecutor = commandExecutor;
     }
 
     @Override
@@ -28,7 +27,7 @@ public class SeekCommand implements iCommand {
     }
 
     public String seek(Guild guild, String rawTimestamp) {
-        QueuedMusicHandler handler = handlerMap.get(guild);
+        QueuedMusicHandler handler = commandExecutor.getHandler(guild);
         if (handler == null) {
             return "No Music is Playing!";
         }

@@ -1,7 +1,6 @@
 package me.rainma22.Raymond.commands;
 
 import java.util.List;
-import java.util.Map;
 import java.util.StringJoiner;
 
 import me.rainma22.Raymond.QueuedMusicHandler;
@@ -9,14 +8,14 @@ import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
 
 public class getQueueCommand implements iCommand {
-    private final Map<Guild, QueuedMusicHandler> handlerMap;
+    private final CommandExecutor commandExecutor;
 
-    public getQueueCommand(Map<Guild, QueuedMusicHandler> handlerMap) {
-        this.handlerMap = handlerMap;
+    public getQueueCommand(CommandExecutor commandExecutor) {
+        this.commandExecutor = commandExecutor;
     }
 
     public String getQueueString(Guild guild) {
-        QueuedMusicHandler handler = handlerMap.get(guild);
+        QueuedMusicHandler handler = commandExecutor.getHandler(guild);
         if (handler == null) {
             return "No song is currently playing";
         }

@@ -6,13 +6,11 @@ import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.channel.middleman.MessageChannel;
 import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
 
-import java.util.Map;
-
 public class SkipCommand implements iCommand{
-    private Map<Guild,QueuedMusicHandler> handlerMap;
+    private final CommandExecutor commandExecutor;
 
-    public SkipCommand(Map<Guild, QueuedMusicHandler> handlerMap){
-        this.handlerMap = handlerMap;
+    public SkipCommand(CommandExecutor commandExecutor){
+        this.commandExecutor = commandExecutor;
     }
     @Override
     public void accept(MessageReceivedEvent event, String[] cmds) {
@@ -24,7 +22,7 @@ public class SkipCommand implements iCommand{
     }
 
     public String skip(Guild guild) {
-        QueuedMusicHandler handler = handlerMap.getOrDefault(guild, null);
+        QueuedMusicHandler handler = commandExecutor.getHandler(guild);
         if (handler == null) {
             return "No Song Playing!";
         }

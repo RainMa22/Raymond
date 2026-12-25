@@ -2,7 +2,7 @@ package me.rainma22.Raymond.llm.tools;
 
 import dev.langchain4j.agent.tool.P;
 import dev.langchain4j.agent.tool.Tool;
-import me.rainma22.Raymond.QueuedMusicHandler;
+import me.rainma22.Raymond.commands.CommandExecutor;
 import me.rainma22.Raymond.commands.PlayCommand;
 import me.rainma22.Raymond.commands.SeekCommand;
 import me.rainma22.Raymond.commands.SkipCommand;
@@ -14,13 +14,11 @@ import net.dv8tion.jda.api.entities.Member;
 import net.dv8tion.jda.api.entities.User;
 import net.dv8tion.jda.api.entities.channel.unions.MessageChannelUnion;
 
-import java.util.Map;
-
 import org.json.JSONObject;
 
 public class MusicTools {
     private final Guild guild;
-    private final Map<Guild, QueuedMusicHandler> handlerMap;
+    private final CommandExecutor commandExecutor;
     private final PlayCommand playCommand;
     private final SkipCommand skipCommand;
     private final SeekCommand seekCommand;
@@ -30,15 +28,15 @@ public class MusicTools {
     private User currentUser;
     private MessageChannelUnion currentChannel;
 
-    public MusicTools(Guild guild, Map<Guild, QueuedMusicHandler> handlerMap) {
+    public MusicTools(Guild guild, CommandExecutor commandExecutor) {
         this.guild = guild;
-        this.handlerMap = handlerMap;
-        this.playCommand = new PlayCommand(handlerMap);
-        this.skipCommand = new SkipCommand(handlerMap);
-        this.seekCommand = new SeekCommand(handlerMap);
-        this.stopCommand = new StopCommand(handlerMap);
-        this.volumeCommand = new VolumeCommand(handlerMap);
-        this.getQueueCommand = new getQueueCommand(handlerMap);
+        this.commandExecutor = commandExecutor;
+        this.playCommand = new PlayCommand(commandExecutor.getMusicPlayer());
+        this.skipCommand = new SkipCommand(commandExecutor);
+        this.seekCommand = new SeekCommand(commandExecutor);
+        this.stopCommand = new StopCommand(commandExecutor);
+        this.volumeCommand = new VolumeCommand(commandExecutor);
+        this.getQueueCommand = new getQueueCommand(commandExecutor);
     }
 
     public void setContext(User user, MessageChannelUnion channel) {
@@ -62,7 +60,7 @@ public class MusicTools {
         if (member == null) {
             return "User is not a member of guild: " + guild.getName();
         }
-        if (currentChannel == null && !handlerMap.containsKey(guild)) {
+        if (currentChannel == null && commandExecutor.getHandler(guild) == null) {
             return "Unable to start music: no channel context set via setContext.";
         }
         return playCommand.play(guild, member, currentChannel != null ? currentChannel.asTextChannel() : null, song);

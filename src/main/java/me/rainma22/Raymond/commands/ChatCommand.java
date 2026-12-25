@@ -1,24 +1,19 @@
 package me.rainma22.Raymond.commands;
 
 import java.text.MessageFormat;
-import java.util.Map;
 
 import org.apache.commons.lang3.ArrayUtils;
 
-import me.rainma22.Raymond.QueuedMusicHandler;
 import me.rainma22.Raymond.llm.MemoryChatBot;
 import me.rainma22.Raymond.llm.MusicToolsChattable;
 import me.rainma22.Raymond.llm.tools.MusicTools;
-import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
 
 public final class ChatCommand implements iCommand {
-    private final Map<Guild, QueuedMusicHandler> handlerMap;
-    private final Map<Guild, MusicToolsChattable> chatBotMap;
+    private final CommandExecutor commandExecutor;
 
-    public ChatCommand(Map<Guild, QueuedMusicHandler> handlerMap, Map<Guild, MusicToolsChattable> chatBotMap) {
-        this.handlerMap = handlerMap;
-        this.chatBotMap = chatBotMap;
+    public ChatCommand(CommandExecutor commandExecutor) {
+        this.commandExecutor = commandExecutor;
     }
 
     public void accept(MessageReceivedEvent event, String[] cmds) {
@@ -31,12 +26,13 @@ public final class ChatCommand implements iCommand {
         var guild = event.getGuild();
         var author = event.getAuthor();
         var channel = event.getChannel();
-        MusicToolsChattable chatBot = chatBotMap.computeIfAbsent(guild,
-                (k) -> {
-                    var bot = new MemoryChatBot(guild);
-                    bot.setMusicTools(new MusicTools(guild, handlerMap));
-                    return bot;
-                });
+        MusicToolsChattable chatBot = commandExecutor.getChatBot(guild);
+        if (chatBot == null) {
+            var bot = new MemoryChatBot(guild);
+            bot.setMusicTools(new MusicTools(guild, commandExecutor));
+            chatBot = bot;
+            commandExecutor.addChatBot(guild, chatBot);
+        }
 
         var roles = guild.getSelfMember().getRoles();
         String response = "No Response for bot";
