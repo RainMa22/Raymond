@@ -2,40 +2,26 @@ package me.rainma22.Raymond.llm.tools;
 
 import dev.langchain4j.agent.tool.P;
 import dev.langchain4j.agent.tool.Tool;
-import me.rainma22.Raymond.QueuedMusicHandler;
-import me.rainma22.Raymond.commands.PlayCommand;
-import me.rainma22.Raymond.commands.SeekCommand;
-import me.rainma22.Raymond.commands.SkipCommand;
-import me.rainma22.Raymond.commands.StopCommand;
-import me.rainma22.Raymond.commands.VolumeCommand;
+import me.rainma22.Raymond.MusicFinder;
+import me.rainma22.Raymond.MusicPlayer;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.Member;
 import net.dv8tion.jda.api.entities.User;
 import net.dv8tion.jda.api.entities.channel.unions.MessageChannelUnion;
 
-import java.util.Map;
-
 import org.json.JSONObject;
 
 public class MusicTools {
     private final Guild guild;
-    private final Map<Guild, QueuedMusicHandler> handlerMap;
-    private final PlayCommand playCommand;
-    private final SkipCommand skipCommand;
-    private final SeekCommand seekCommand;
-    private final StopCommand stopCommand;
-    private final VolumeCommand volumeCommand;
+    private final MusicPlayer musicPlayer;
+    private final MusicFinder musicFinder;
     private User currentUser;
     private MessageChannelUnion currentChannel;
 
-    public MusicTools(Guild guild, Map<Guild, QueuedMusicHandler> handlerMap) {
+    public MusicTools(Guild guild, MusicPlayer musicPlayer, MusicFinder musicFinder) {
         this.guild = guild;
-        this.handlerMap = handlerMap;
-        this.playCommand = new PlayCommand(handlerMap);
-        this.skipCommand = new SkipCommand(handlerMap);
-        this.seekCommand = new SeekCommand(handlerMap);
-        this.stopCommand = new StopCommand(handlerMap);
-        this.volumeCommand = new VolumeCommand(handlerMap);
+        this.musicPlayer = musicPlayer;
+        this.musicFinder = musicFinder;
     }
 
     public void setContext(User user, MessageChannelUnion channel) {
@@ -59,10 +45,11 @@ public class MusicTools {
         if (member == null) {
             return "User is not a member of guild: " + guild.getName();
         }
-        if (currentChannel == null && !handlerMap.containsKey(guild)) {
+        if (currentChannel == null && !musicPlayer.hasActiveHandler(guild)) {
             return "Unable to start music: no channel context set via setContext.";
         }
-        return playCommand.play(guild, member, currentChannel != null ? currentChannel.asTextChannel() : null, song);
+        return musicPlayer.play(guild, member, currentChannel != null ? currentChannel.asTextChannel() : null, song)
+                .getResponse();
     }
 
     public String SkipMusicJson(JSONObject json) {
@@ -76,7 +63,7 @@ public class MusicTools {
         if (authError != null) {
             return authError;
         }
-        return skipCommand.skip(guild);
+        return musicPlayer.skip(guild);
     }
 
     public String SeekJson(JSONObject json) {
@@ -91,7 +78,7 @@ public class MusicTools {
         if (authError != null) {
             return authError;
         }
-        return seekCommand.seek(guild, timeStamp);
+        return musicPlayer.seek(guild, timeStamp);
     }
 
     public String StopMusicJson(JSONObject json) {
@@ -105,7 +92,7 @@ public class MusicTools {
         if (authError != null) {
             return authError;
         }
-        String result = stopCommand.stop(guild);
+        String result = musicPlayer.stop(guild);
         return result != null ? result : "Music stopped and queue cleared.";
     }
 
@@ -120,22 +107,36 @@ public class MusicTools {
         if (authError != null) {
             return authError;
         }
-        return "ViewQueue is not implemented yet.";
+        return musicPlayer.getQueueString(guild);
     }
 
     public String SearchMusicJson(JSONObject json) {
-        return SearchMusic(json.getString("userId"), json.getString("song_name"));
+        Integer skipNSongs = json.has("skipNSongs") && !json.isNull("skipNSongs")
+                ? json.getInt("skipNSongs")
+                : 0;
+        return SearchMusic(json.getString("userId"), json.getString("song_name"), skipNSongs);
     }
 
     @Tool("Searches for songs by name on behalf of the user.")
     public String SearchMusic(
             @P(name = "userId", description = "the user's Discord ID or mention") String userId,
-            @P(name = "song_name", description = "the name of the song to search for") String song_name) {
+            @P(name = "song_name", description = "the name of the song to search for") String song_name,
+            @P(name = "skipNSongs", description = "optional number of search results to skip for pagination", required = false) Integer skipNSongs) {
         String authError = checkAuthorization(userId);
         if (authError != null) {
             return authError;
         }
-        return "SearchMusic is not implemented yet.";
+        Member member = guild.getMember(currentUser);
+        if (member == null) {
+            return "User is not a member of guild: " + guild.getName();
+        }
+        int skip = skipNSongs != null ? Math.max(0, skipNSongs) : 0;
+        return musicFinder.search(
+                guild,
+                member,
+                currentChannel != null ? currentChannel.asTextChannel() : null,
+                song_name,
+                skip).getResponse();
     }
 
     public String GetVolumeToolJson(JSONObject json) {
@@ -149,7 +150,7 @@ public class MusicTools {
         if (authError != null) {
             return authError;
         }
-        return volumeCommand.getVolume(guild);
+        return musicPlayer.getVolume(guild);
     }
 
     public String SetVolumeToolJson(JSONObject json) {
@@ -164,7 +165,7 @@ public class MusicTools {
         if (authError != null) {
             return authError;
         }
-        return volumeCommand.setVolume(guild, volume);
+        return musicPlayer.setVolume(guild, volume);
     }
 
     private String checkAuthorization(String userId) {

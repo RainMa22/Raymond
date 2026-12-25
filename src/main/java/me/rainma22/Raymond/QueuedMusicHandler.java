@@ -2,6 +2,7 @@ package me.rainma22.Raymond;
 
 import me.rainma22.Raymond.dataprovider.ProviderInstance;
 import me.rainma22.Raymond.dataprovider.ffmpeginstance.CachedOggOpusFFmpegInstance;
+import me.rainma22.Raymond.extraction.Song;
 import me.rainma22.Raymond.options.GlobalOptions;
 import net.dv8tion.jda.api.audio.AudioSendHandler;
 import net.dv8tion.jda.api.entities.channel.concrete.TextChannel;
@@ -20,6 +21,7 @@ import java.net.URL;
 import java.nio.ByteBuffer;
 import java.util.Comparator;
 import java.util.Optional;
+import java.util.Queue;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.function.Function;
 
@@ -41,7 +43,13 @@ public class QueuedMusicHandler implements AudioSendHandler {
     private static final String STOPPED_MSG = "Bot Stopped, Bye-bye!";
 
     private String preferredEncoding;
-    private final LinkedBlockingQueue<URL> songQueue;
+    private final LinkedBlockingQueue<Song> songQueue;
+    public Queue<Song> getSongQueue() {
+        Queue<Song> res = new LinkedBlockingQueue<>();
+        songQueue.forEach(res::add);
+        return res;
+    }
+
     private LazyInitializer<StreamingService> serviceInitializer = new LazyInitializer<>() {
         @Override
         public StreamingService get() throws ConcurrentException {
@@ -60,7 +68,7 @@ public class QueuedMusicHandler implements AudioSendHandler {
     private GlobalOptions globals;
     private float volume = 1f;
     private byte[] nextData;
-    Double preferredBitrate;
+    private Double preferredBitrate;
 
     public QueuedMusicHandler(AudioManager manager, VoiceChannel voiceChannel, TextChannel originChannel) {
         super();
@@ -101,11 +109,12 @@ public class QueuedMusicHandler implements AudioSendHandler {
                 .min(Comparator.comparingDouble(valueof::apply));
     }
 
-    private void loadURL(URL url) throws ExtractionException, IOException {
+    private void loadSong(Song song) throws ExtractionException, IOException {
         clearProvider();
-        if (url == null) {
+        if (song == null || song.url() == null) {
             return;
         }
+        URL url = song.url();
         manager.openAudioConnection(voiceChannel);
         RetryUtils.RetryingTask loadAudio = () -> {
             try {
@@ -147,7 +156,7 @@ public class QueuedMusicHandler implements AudioSendHandler {
             }
         };
         if (!loadAudio.isSuccess()) {
-            throw new IOException(String.format(NO_STREAM_FOUND_ERR, url));
+            throw new IOException(String.format(NO_STREAM_FOUND_ERR, song));
         }
     }
 
@@ -158,16 +167,16 @@ public class QueuedMusicHandler implements AudioSendHandler {
     }
 
     /**
-     * Queues the URL and returns its position on queue note: returns 0 if song
+     * Queues the Song and returns its position on queue note: returns 0 if song
      * would be played immediately
      *
      */
-    public int queueURL(URL url) throws ExtractionException, IOException {
+    public int queueSong(Song song) throws ExtractionException, IOException {
         int position = songQueue.size();
-        songQueue.add(url);
+        songQueue.add(song);
         if (position == 0) {
             try {
-                loadURL(url);
+                loadSong(song);
             } catch (ExtractionException | IOException e) {
                 songQueue.poll();
                 throw e;
@@ -179,24 +188,24 @@ public class QueuedMusicHandler implements AudioSendHandler {
     /**
      * removes the current song from queue and start playing the next song
      *
-     * @return the current URL playing if the URL is valid, else return null
+     * @return the current Song playing if valid, else return null
      */
-    public URL loadNextSong() {
-        songQueue.poll(); // remove playing url from queue
-        URL nextUrl = songQueue.peek();
+    public Song loadNextSong() {
+        songQueue.poll(); // remove playing song from queue
+        Song nextSong = songQueue.peek();
         try {
-            loadURL(nextUrl);
+            loadSong(nextSong);
             if (songQueue.isEmpty()) {
                 originChannel.sendMessage(NO_MORE_SONG_MSG).queue();
             } else {
-                originChannel.sendMessage(String.format(NEXT_SONG_MSG, songQueue.peek())).queue();
+                originChannel.sendMessage(String.format(NEXT_SONG_MSG, nextSong)).queue();
             }
         } catch (Exception e) {
             originChannel.sendMessage(
                     String.format(NEXT_SONG_ERR, e.getMessage())).queue();
             Debugger.getInstance().log(StringUtils.join(e.getStackTrace()));
         }
-        return nextUrl;
+        return nextSong;
     }
 
     public void stop() {

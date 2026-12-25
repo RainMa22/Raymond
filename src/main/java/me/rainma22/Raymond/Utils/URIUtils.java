@@ -12,5 +12,13 @@ public class URIUtils {
             return false;
         }
     }
+
+    public static boolean isAbsoluteURI(String s) {
+        try {
+            return URI.create(s).isAbsolute();
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
+    }
     
 }
