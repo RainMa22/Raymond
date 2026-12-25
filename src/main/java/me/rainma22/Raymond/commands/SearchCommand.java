@@ -6,7 +6,9 @@ import java.util.StringJoiner;
 import org.apache.commons.lang3.ArrayUtils;
 
 import me.rainma22.Raymond.extraction.SongOrPlaylist;
+import me.rainma22.Raymond.helper.ToolResponse;
 import net.dv8tion.jda.api.entities.Guild;
+import net.dv8tion.jda.api.entities.Member;
 import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
 
 public class SearchCommand implements iCommand {
@@ -14,19 +16,6 @@ public class SearchCommand implements iCommand {
 
     public SearchCommand(CommandExecutor commandExecutor) {
         this.commandExecutor = commandExecutor;
-    }
-
-    public String search(Guild guild, String query) {
-        List<SongOrPlaylist> results = commandExecutor.getMusicFinder().findMusic(guild, query);
-        if (results.isEmpty()) {
-            return "No results found for: " + query;
-        }
-        StringJoiner joiner = new StringJoiner("\n");
-        joiner.add("## Search results for `" + query + "`:");
-        for (int i = 0; i < results.size(); i++) {
-            joiner.add((i + 1) + ". " + results.get(i));
-        }
-        return joiner.toString();
     }
 
     @Override
@@ -37,8 +26,15 @@ public class SearchCommand implements iCommand {
             return;
         }
         String query = String.join(" ", ArrayUtils.subarray(cmds, 1, cmds.length));
-        String result = search(event.getGuild(), query);
-        event.getChannel().sendMessage(result).setSuppressEmbeds(true).queue();
+        Member member = event.getMember();
+        ToolResponse<Integer> result = commandExecutor.getMusicFinder()
+                .search(event.getGuild(), member, event.getChannel().asTextChannel(), query);
+        if (result.hasElicitation()) {
+            event.getChannel().sendMessage(result.getResponse()).setSuppressEmbeds(true).queue(msg ->
+                    result.getElicitation().accept(new CommandElicitationVisitor(commandExecutor, msg, member)));
+        } else {
+            event.getChannel().sendMessage(result.getResponse()).setSuppressEmbeds(true).queue();
+        }
     }
 
     @Override

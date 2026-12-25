@@ -23,6 +23,7 @@ import me.rainma22.Raymond.Utils.YTCommon;
 import me.rainma22.Raymond.commands.CommandExecutor;
 import me.rainma22.Raymond.elicitation.BinaryElicitation;
 import me.rainma22.Raymond.elicitation.Elicitation;
+import me.rainma22.Raymond.elicitation.ElicitationFinalResult;
 import me.rainma22.Raymond.extraction.ParsedYTURL;
 import me.rainma22.Raymond.extraction.Playlist;
 import me.rainma22.Raymond.extraction.Song;
@@ -137,9 +138,9 @@ public class MusicPlayer {
                             () -> {
                                 commandExecutor.addPlaylistPagination(new MemberPlaylist(member, pl),
                                         new SkipCondition(0, List.of(song)));
-                                return loadPlaylist(guild, member, msgChannel, parsed);
+                                return new ElicitationFinalResult<>(loadPlaylist(guild, member, msgChannel, parsed));
                             },
-                            () -> "Playlist addition cancelled.");
+                            () -> new ElicitationFinalResult<>("Playlist addition cancelled."));
                 } catch (Exception e) {
                     endMessage = String.join("\n",
                             "playlist detected, but we couldn't extract it: " + e.getMessage(), endMessage);

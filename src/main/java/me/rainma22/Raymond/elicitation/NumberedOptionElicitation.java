@@ -6,20 +6,20 @@ import java.util.function.Supplier;
 /**
  * An {@link Elicitation} representing a 0-indexed list of selectable options.
  *
- * @param <R> result type produced by the selected option callback
+ * @param <R> value type carried by the returned {@link ElicitationResult}
  */
 public class NumberedOptionElicitation<R> extends Elicitation<Integer, R> {
-    private final List<Supplier<R>> options;
+    private final List<Supplier<ElicitationResult<R>>> options;
 
     /**
      * @param options ordered option callbacks; treated as an empty list if {@code null}
      */
-    public NumberedOptionElicitation(List<Supplier<R>> options) {
+    public NumberedOptionElicitation(List<Supplier<ElicitationResult<R>>> options) {
         this.options = options != null ? List.copyOf(options) : List.of();
     }
 
     /** Returns an immutable view of the option callbacks. */
-    public List<Supplier<R>> getOptions() {
+    public List<Supplier<ElicitationResult<R>>> getOptions() {
         return options;
     }
 
@@ -28,12 +28,12 @@ public class NumberedOptionElicitation<R> extends Elicitation<Integer, R> {
      *
      * @throws IndexOutOfBoundsException if {@code index} is negative or {@code >= options.size()}
      */
-    public R select(int index) {
+    public ElicitationResult<R> select(int index) {
         if (index < 0 || index >= options.size()) {
             throw new IndexOutOfBoundsException(
                     "Option index " + index + " out of bounds for " + options.size() + " options");
         }
-        Supplier<R> callback = options.get(index);
+        Supplier<ElicitationResult<R>> callback = options.get(index);
         return callback != null ? callback.get() : null;
     }
 
@@ -41,7 +41,7 @@ public class NumberedOptionElicitation<R> extends Elicitation<Integer, R> {
      * Dispatches to {@link #select(int)}, returning {@code null} if {@code index} is {@code null}.
      */
     @Override
-    public R apply(Integer index) {
+    public ElicitationResult<R> apply(Integer index) {
         if (index == null) {
             return null;
         }

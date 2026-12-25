@@ -8,11 +8,11 @@ import java.util.function.Supplier;
  * Internally, {@code options.size()} represents the previous page and {@code options.size() + 1}
  * represents the next page.
  *
- * @param <R> result type produced by the selected option or navigation callback
+ * @param <R> value type carried by the returned {@link ElicitationResult}
  */
 public class PagedNumberedOptionElicitation<R> extends NumberedOptionElicitation<R> {
-    private final Supplier<R> previousPageCallback;
-    private final Supplier<R> nextPageCallback;
+    private final Supplier<ElicitationResult<R>> previousPageCallback;
+    private final Supplier<ElicitationResult<R>> nextPageCallback;
 
     /**
      * @param options              ordered option callbacks for the current page
@@ -20,19 +20,19 @@ public class PagedNumberedOptionElicitation<R> extends NumberedOptionElicitation
      * @param nextPageCallback     callback invoked for the next page; may be {@code null}
      */
     public PagedNumberedOptionElicitation(
-            List<Supplier<R>> options,
-            Supplier<R> previousPageCallback,
-            Supplier<R> nextPageCallback) {
+            List<Supplier<ElicitationResult<R>>> options,
+            Supplier<ElicitationResult<R>> previousPageCallback,
+            Supplier<ElicitationResult<R>> nextPageCallback) {
         super(options);
         this.previousPageCallback = previousPageCallback;
         this.nextPageCallback = nextPageCallback;
     }
 
-    public Supplier<R> getPreviousPageCallback() {
+    public Supplier<ElicitationResult<R>> getPreviousPageCallback() {
         return previousPageCallback;
     }
 
-    public Supplier<R> getNextPageCallback() {
+    public Supplier<ElicitationResult<R>> getNextPageCallback() {
         return nextPageCallback;
     }
 
@@ -47,12 +47,12 @@ public class PagedNumberedOptionElicitation<R> extends NumberedOptionElicitation
     }
 
     /** Invokes the previous-page callback, or returns {@code null} if unset. */
-    public R previousPage() {
+    public ElicitationResult<R> previousPage() {
         return previousPageCallback != null ? previousPageCallback.get() : null;
     }
 
     /** Invokes the next-page callback, or returns {@code null} if unset. */
-    public R nextPage() {
+    public ElicitationResult<R> nextPage() {
         return nextPageCallback != null ? nextPageCallback.get() : null;
     }
 
@@ -61,7 +61,7 @@ public class PagedNumberedOptionElicitation<R> extends NumberedOptionElicitation
      * otherwise delegates to {@link NumberedOptionElicitation#select(int)}.
      */
     @Override
-    public R select(int index) {
+    public ElicitationResult<R> select(int index) {
         if (index == getPreviousPageIndex()) {
             return previousPage();
         }

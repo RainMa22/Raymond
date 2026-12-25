@@ -4,12 +4,12 @@ import java.util.function.Function;
 
 /**
  * Represents a structured request to elicit a response from either a user or an LLM,
- * optionally producing a result.
+ * producing an {@link ElicitationResult}.
  *
  * @param <T> input type provided by the user or LLM
- * @param <R> result type produced when handling the response
+ * @param <R> value type carried by the returned {@link ElicitationResult}
  */
-public abstract class Elicitation<T, R> implements Function<T, R> {
+public abstract class Elicitation<T, R> implements Function<T, ElicitationResult<R>> {
     protected Elicitation() {
     }
 

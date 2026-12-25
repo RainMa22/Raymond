@@ -2,6 +2,8 @@ package me.rainma22.Raymond.commands;
 
 import me.rainma22.Raymond.Utils.Emojis;
 import me.rainma22.Raymond.elicitation.BinaryElicitation;
+import me.rainma22.Raymond.elicitation.ElicitationIntermediate;
+import me.rainma22.Raymond.elicitation.ElicitationResult;
 import me.rainma22.Raymond.elicitation.ElicitationVisitor;
 import me.rainma22.Raymond.elicitation.NumberedOptionElicitation;
 import me.rainma22.Raymond.elicitation.PagedNumberedOptionElicitation;
@@ -31,52 +33,51 @@ public class CommandElicitationVisitor implements ElicitationVisitor<String, Voi
             if (!reactionEvent.getMember().equals(member)) {
                 return;
             }
-            String response;
+            ElicitationResult<String> result;
             if (reactionEvent.getEmoji().equals(Emojis.CHECK)) {
-                response = elicitation.apply(true);
+                result = elicitation.apply(true);
             } else if (reactionEvent.getEmoji().equals(Emojis.CANCEL)) {
-                response = elicitation.apply(false);
+                result = elicitation.apply(false);
             } else {
                 return;
             }
-            finalizeResponse(response);
+            handleResult(result);
         });
         return null;
     }
 
     @Override
     public Void visit(NumberedOptionElicitation<String> elicitation) {
-        int optionCount = Math.min(elicitation.getOptions().size(), Emojis.ByNumber.size());
+        int optionCount = Math.min(elicitation.getOptions().size(), Emojis.ByNumber.size() - 1);
         if (optionCount == 0) {
             return null;
         }
         for (int i = 0; i < optionCount; i++) {
-            message.addReaction(Emojis.ByNumber.get(i)).queue();
+            message.addReaction(Emojis.ByNumber.get(i + 1)).queue();
         }
         commandExecutor.addReactionCallback(message.getIdLong(), reactionEvent -> {
             if (!reactionEvent.getMember().equals(member)) {
                 return;
             }
-            int index = Emojis.ByNumber.indexOf(reactionEvent.getEmoji());
+            int index = Emojis.ByNumber.indexOf(reactionEvent.getEmoji()) - 1;
             if (index < 0 || index >= optionCount) {
                 return;
             }
-            String response = elicitation.apply(index);
-            finalizeResponse(response);
+            handleResult(elicitation.apply(index));
         });
         return null;
     }
 
     @Override
     public Void visit(PagedNumberedOptionElicitation<String> elicitation) {
-        int optionCount = Math.min(elicitation.getOptions().size(), Emojis.ByNumber.size());
+        int optionCount = Math.min(elicitation.getOptions().size(), Emojis.ByNumber.size() - 1);
         boolean hasPrev = elicitation.getPreviousPageCallback() != null;
         boolean hasNext = elicitation.getNextPageCallback() != null;
         if (optionCount == 0 && !hasPrev && !hasNext) {
             return null;
         }
         for (int i = 0; i < optionCount; i++) {
-            message.addReaction(Emojis.ByNumber.get(i)).queue();
+            message.addReaction(Emojis.ByNumber.get(i + 1)).queue();
         }
         if (hasPrev) {
             message.addReaction(Emojis.LEFT).queue();
@@ -89,30 +90,41 @@ public class CommandElicitationVisitor implements ElicitationVisitor<String, Voi
                 return;
             }
             var emoji = reactionEvent.getEmoji();
-            String response;
+            ElicitationResult<String> result;
             if (hasPrev && emoji.equals(Emojis.LEFT)) {
-                response = elicitation.apply(elicitation.getPreviousPageIndex());
+                result = elicitation.apply(elicitation.getPreviousPageIndex());
             } else if (hasNext && emoji.equals(Emojis.RIGHT)) {
-                response = elicitation.apply(elicitation.getNextPageIndex());
+                result = elicitation.apply(elicitation.getNextPageIndex());
             } else {
-                int index = Emojis.ByNumber.indexOf(emoji);
+                int index = Emojis.ByNumber.indexOf(emoji) - 1;
                 if (index < 0 || index >= optionCount) {
                     return;
                 }
-                response = elicitation.apply(index);
+                result = elicitation.apply(index);
             }
-            finalizeResponse(response);
+            handleResult(result);
         });
         return null;
     }
 
-    private void finalizeResponse(String response) {
-        try {
-            message.clearReactions().queue();
-            message.editMessage(response).queue();
-        } catch (PermissionException e) {
-            message.reply(String.join("\n\n", response, INSUFFICIENT_PERMISSION_STRING)).queue();
+    private void handleResult(ElicitationResult<String> result) {
+        if (result == null) {
+            return;
         }
         commandExecutor.removeReactionCallback(message.getIdLong());
+        String response = result.getValue();
+        Runnable loadNext = () -> {
+            if (!result.isFinal() && result instanceof ElicitationIntermediate<String> intermediate
+                    && intermediate.getNextElicitation() != null) {
+                intermediate.getNextElicitation().accept(this);
+            }
+        };
+        try {
+            message.editMessage(response).queue();
+            message.clearReactions().queue(v -> loadNext.run(), e -> loadNext.run());
+        } catch (PermissionException e) {
+            message.reply(String.join("\n\n", response, INSUFFICIENT_PERMISSION_STRING)).queue();
+            loadNext.run();
+        }
     }
 }

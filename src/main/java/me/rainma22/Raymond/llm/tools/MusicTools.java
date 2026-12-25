@@ -2,6 +2,7 @@ package me.rainma22.Raymond.llm.tools;
 
 import dev.langchain4j.agent.tool.P;
 import dev.langchain4j.agent.tool.Tool;
+import me.rainma22.Raymond.MusicFinder;
 import me.rainma22.Raymond.MusicPlayer;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.Member;
@@ -13,12 +14,14 @@ import org.json.JSONObject;
 public class MusicTools {
     private final Guild guild;
     private final MusicPlayer musicPlayer;
+    private final MusicFinder musicFinder;
     private User currentUser;
     private MessageChannelUnion currentChannel;
 
-    public MusicTools(Guild guild, MusicPlayer musicPlayer) {
+    public MusicTools(Guild guild, MusicPlayer musicPlayer, MusicFinder musicFinder) {
         this.guild = guild;
         this.musicPlayer = musicPlayer;
+        this.musicFinder = musicFinder;
     }
 
     public void setContext(User user, MessageChannelUnion channel) {
@@ -108,18 +111,32 @@ public class MusicTools {
     }
 
     public String SearchMusicJson(JSONObject json) {
-        return SearchMusic(json.getString("userId"), json.getString("song_name"));
+        Integer skipNSongs = json.has("skipNSongs") && !json.isNull("skipNSongs")
+                ? json.getInt("skipNSongs")
+                : 0;
+        return SearchMusic(json.getString("userId"), json.getString("song_name"), skipNSongs);
     }
 
     @Tool("Searches for songs by name on behalf of the user.")
     public String SearchMusic(
             @P(name = "userId", description = "the user's Discord ID or mention") String userId,
-            @P(name = "song_name", description = "the name of the song to search for") String song_name) {
+            @P(name = "song_name", description = "the name of the song to search for") String song_name,
+            @P(name = "skipNSongs", description = "optional number of search results to skip for pagination", required = false) Integer skipNSongs) {
         String authError = checkAuthorization(userId);
         if (authError != null) {
             return authError;
         }
-        return "SearchMusic is not implemented yet.";
+        Member member = guild.getMember(currentUser);
+        if (member == null) {
+            return "User is not a member of guild: " + guild.getName();
+        }
+        int skip = skipNSongs != null ? Math.max(0, skipNSongs) : 0;
+        return musicFinder.search(
+                guild,
+                member,
+                currentChannel != null ? currentChannel.asTextChannel() : null,
+                song_name,
+                skip).getResponse();
     }
 
     public String GetVolumeToolJson(JSONObject json) {

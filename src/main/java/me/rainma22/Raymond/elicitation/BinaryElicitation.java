@@ -5,36 +5,38 @@ import java.util.function.Supplier;
 /**
  * An {@link Elicitation} representing a yes/no choice backed by {@link Boolean}.
  *
- * @param <R> result type produced by the selected callback
+ * @param <R> value type carried by the returned {@link ElicitationResult}
  */
 public class BinaryElicitation<R> extends Elicitation<Boolean, R> {
-    private final Supplier<R> yesCallback;
-    private final Supplier<R> noCallback;
+    private final Supplier<ElicitationResult<R>> yesCallback;
+    private final Supplier<ElicitationResult<R>> noCallback;
 
     /**
      * @param yesCallback callback invoked when {@code true} is selected; may be {@code null}
      * @param noCallback  callback invoked when {@code false} is selected; may be {@code null}
      */
-    public BinaryElicitation(Supplier<R> yesCallback, Supplier<R> noCallback) {
+    public BinaryElicitation(
+            Supplier<ElicitationResult<R>> yesCallback,
+            Supplier<ElicitationResult<R>> noCallback) {
         this.yesCallback = yesCallback;
         this.noCallback = noCallback;
     }
 
-    public Supplier<R> getYesCallback() {
+    public Supplier<ElicitationResult<R>> getYesCallback() {
         return yesCallback;
     }
 
-    public Supplier<R> getNoCallback() {
+    public Supplier<ElicitationResult<R>> getNoCallback() {
         return noCallback;
     }
 
     /** Invokes the {@code yes} callback, or returns {@code null} if unset. */
-    public R yes() {
+    public ElicitationResult<R> yes() {
         return yesCallback != null ? yesCallback.get() : null;
     }
 
     /** Invokes the {@code no} callback, or returns {@code null} if unset. */
-    public R no() {
+    public ElicitationResult<R> no() {
         return noCallback != null ? noCallback.get() : null;
     }
 
@@ -42,7 +44,7 @@ public class BinaryElicitation<R> extends Elicitation<Boolean, R> {
      * Dispatches to {@link #yes()} or {@link #no()}, returning {@code null} if {@code choice} is {@code null}.
      */
     @Override
-    public R apply(Boolean choice) {
+    public ElicitationResult<R> apply(Boolean choice) {
         if (choice == null) {
             return null;
         }

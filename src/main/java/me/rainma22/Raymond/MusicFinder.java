@@ -6,6 +6,8 @@ import java.net.URL;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.NoSuchElementException;
+import java.util.StringJoiner;
+import java.util.function.Supplier;
 
 import org.schabi.newpipe.extractor.Page;
 import org.schabi.newpipe.extractor.ServiceList;
@@ -15,13 +17,17 @@ import org.schabi.newpipe.extractor.services.youtube.extractors.YoutubeSearchExt
 
 import me.rainma22.Raymond.Debug.Debugger;
 import me.rainma22.Raymond.commands.CommandExecutor;
+import me.rainma22.Raymond.elicitation.ElicitationFinalResult;
+import me.rainma22.Raymond.elicitation.ElicitationIntermediate;
+import me.rainma22.Raymond.elicitation.ElicitationResult;
+import me.rainma22.Raymond.elicitation.PagedNumberedOptionElicitation;
 import me.rainma22.Raymond.extraction.SongOrPlaylist;
 import me.rainma22.Raymond.extraction.YTURLParser;
-import me.rainma22.Raymond.extraction.YTURLUtils;
 import me.rainma22.Raymond.extraction.YTURLValidator;
-import me.rainma22.Raymond.helper.GuildQuery;
-import me.rainma22.Raymond.helper.SkipCondition;
+import me.rainma22.Raymond.helper.ToolResponse;
 import net.dv8tion.jda.api.entities.Guild;
+import net.dv8tion.jda.api.entities.Member;
+import net.dv8tion.jda.api.entities.channel.concrete.TextChannel;
 
 public class MusicFinder {
     private static final Debugger debug = Debugger.getInstance();
@@ -32,24 +38,54 @@ public class MusicFinder {
         this.executor = executor;
     }
 
-    public List<SongOrPlaylist> findMusic(Guild guild, String query){
-        return findMusic(guild, query, false);
+    public ToolResponse<Integer> search(Guild guild, Member member, TextChannel msgChannel, String query) {
+        return search(guild, member, msgChannel, query, 0);
     }
 
-    public List<SongOrPlaylist> findMusic(Guild guild, String query, boolean refreshPagination) {
+    public ToolResponse<Integer> search(
+            Guild guild, Member member, TextChannel msgChannel, String query, int skipNSongs) {
+        return searchPage(guild, member, msgChannel, query, Math.max(0, skipNSongs));
+    }
+
+    private ToolResponse<Integer> searchPage(
+            Guild guild, Member member, TextChannel msgChannel, String query, int skipNResults) {
+        List<SongOrPlaylist> results = findMusicAtOffset(guild, query, skipNResults);
+        if (results.isEmpty()) {
+            return new ToolResponse<>("No results found for: " + query);
+        }
+        StringJoiner joiner = new StringJoiner("\n");
+        joiner.add("## Search results for `" + query + "` (starting at item #" + (skipNResults + 1) + "):");
+        List<Supplier<ElicitationResult<String>>> options = new ArrayList<>();
+        for (int i = 0; i < results.size(); i++) {
+            SongOrPlaylist item = results.get(i);
+            joiner.add((i + 1) + ". " + item);
+            URL itemUrl = item.song != null ? item.song.url() : item.playlist.url();
+            options.add(() -> new ElicitationFinalResult<>(
+                    executor.getMusicPlayer().play(guild, member, msgChannel, itemUrl.toString()).getResponse()));
+        }
+        Supplier<ElicitationResult<String>> prevCallback = skipNResults >= PAGE_SIZE
+                ? () -> {
+                    ToolResponse<Integer> prev = searchPage(guild, member, msgChannel, query, skipNResults - PAGE_SIZE);
+                    return new ElicitationIntermediate<>(prev.getResponse(), prev.getElicitation());
+                }
+                : null;
+        Supplier<ElicitationResult<String>> nextCallback = results.size() == PAGE_SIZE
+                ? () -> {
+                    ToolResponse<Integer> next = searchPage(guild, member, msgChannel, query, skipNResults + PAGE_SIZE);
+                    return new ElicitationIntermediate<>(next.getResponse(), next.getElicitation());
+                }
+                : null;
+        return new ToolResponse<>(
+                joiner.toString(),
+                new PagedNumberedOptionElicitation<>(options, prevCallback, nextCallback));
+    }
+
+    private List<SongOrPlaylist> findMusicAtOffset(Guild guild, String query, int skipNResults) {
         try {
             var service = ServiceList.YouTube;
             var extractor = (YoutubeSearchExtractor) service.getSearchExtractor(query);
-            var guildQuery = new GuildQuery(guild.getIdLong(), query);
             extractor.fetchPage();
             var searchRes = extractor.getInitialPage();
-            SkipCondition cond = new SkipCondition(0, List.of());
-            if (!refreshPagination) {
-                cond = executor.getQueryPagination(guildQuery);
-                if (cond == null)
-                    cond = new SkipCondition(0, List.of());
-            }
-            int skipNResults = cond.skipNSongs;
             Page page = null;
             List<SongOrPlaylist> results = new ArrayList<>();
             do {
@@ -69,8 +105,6 @@ public class MusicFinder {
                     } else if (results.size() < PAGE_SIZE) {
                         try {
                             URL url = URI.create(item.getUrl()).toURL();
-                            if (cond.skipSongs.stream().anyMatch(x -> YTURLUtils.same(x.url(), url)))
-                                continue;
                             var parsed = YTURLParser.parseYTURL(url).orElseThrow();
                             var songOrPl = YTURLValidator.getValidated(parsed).orElseThrow();
                             results.add(songOrPl);
@@ -81,12 +115,6 @@ public class MusicFinder {
                     }
                 }
             } while ((page = searchRes.getNextPage()) != null && results.size() < PAGE_SIZE);
-            if (results.size() < PAGE_SIZE && executor.getQueryPagination(guildQuery) != null) {
-                executor.removeQueryPagination(guildQuery);
-            } else {
-                executor.addQueryPagination(guildQuery,
-                        new SkipCondition(cond.skipNSongs + PAGE_SIZE, cond.skipSongs));
-            }
             return results;
         } catch (ExtractionException | IOException e) {
             String failure = "Failed to query: " + query;
