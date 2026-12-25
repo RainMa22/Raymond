@@ -1,6 +1,5 @@
 package me.rainma22.Raymond.commands;
 
-import me.rainma22.Raymond.MusicPlayer;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.Member;
 import net.dv8tion.jda.api.entities.channel.concrete.TextChannel;
@@ -8,10 +7,10 @@ import net.dv8tion.jda.api.entities.channel.unions.MessageChannelUnion;
 import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
 
 public class PlayCommand implements iCommand {
-    private final MusicPlayer musicPlayer;
+    private final CommandExecutor commandExecutor;
 
-    public PlayCommand(MusicPlayer musicPlayer) {
-        this.musicPlayer = musicPlayer;
+    public PlayCommand(CommandExecutor commandExecutor) {
+        this.commandExecutor = commandExecutor;
     }
 
     @Override
@@ -27,7 +26,7 @@ public class PlayCommand implements iCommand {
     }
 
     public String play(Guild guild, Member member, TextChannel msgChannel, String rawUrl) {
-        return musicPlayer.play(guild, member, msgChannel, rawUrl);
+        return commandExecutor.getMusicPlayer().play(guild, member, msgChannel, rawUrl);
     }
 
     @Override

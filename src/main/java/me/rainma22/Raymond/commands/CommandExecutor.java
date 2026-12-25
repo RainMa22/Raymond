@@ -25,7 +25,7 @@ public class CommandExecutor {
     private final ChatCommand chatCommand = new ChatCommand(this);
 
     public CommandExecutor() {
-        supportedCommands.put("!play", new PlayCommand(musicPlayer));
+        supportedCommands.put("!play", new PlayCommand(this));
         supportedCommands.put("!playing", new CurrentMusicCommand(this));
         supportedCommands.put("!queue", new getQueueCommand(this));
         supportedCommands.put("!skip", new SkipCommand(this));

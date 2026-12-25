@@ -31,7 +31,7 @@ public class MusicTools {
     public MusicTools(Guild guild, CommandExecutor commandExecutor) {
         this.guild = guild;
         this.commandExecutor = commandExecutor;
-        this.playCommand = new PlayCommand(commandExecutor.getMusicPlayer());
+        this.playCommand = new PlayCommand(commandExecutor);
         this.skipCommand = new SkipCommand(commandExecutor);
         this.seekCommand = new SeekCommand(commandExecutor);
         this.stopCommand = new StopCommand(commandExecutor);
