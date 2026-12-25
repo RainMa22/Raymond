@@ -3,6 +3,7 @@ package me.rainma22.Raymond.commands;
 import me.rainma22.Raymond.QueuedMusicHandler;
 import me.rainma22.Raymond.Utils.YTCommon;
 import me.rainma22.Raymond.extraction.ParsedYTURL;
+import me.rainma22.Raymond.extraction.Song;
 import me.rainma22.Raymond.extraction.YTURLParser;
 import me.rainma22.Raymond.extraction.YTURLValidator;
 import me.rainma22.Raymond.options.GuildOptions;
@@ -90,6 +91,7 @@ public class PlayCommand implements iCommand {
             var extractor = (YoutubeStreamExtractor) service.getStreamExtractor(santizedUrl);
             extractor.fetchPage();
             String songName = extractor.getName();
+            Song song = new Song(songName, url);
             QueuedMusicHandler handler = handlerMap.get(guild);
             if (handler == null) {
                 AudioManager manager = guild.getAudioManager();
@@ -110,15 +112,15 @@ public class PlayCommand implements iCommand {
                 handler.setVolume(guildOptions.getVolumeOf(guild));
             }
             handlerMap.put(guild, handler);
-            int position = handler.queueURL(url);
+            int position = handler.queueSong(song);
             String endMessage = "";
             if (parsed.hasPlayList()) {
                 endMessage = "**WARNING**: playlist is not supported yet! Adding the given song only\n\n";
             }
             if (position == 0) {
-                endMessage += "Song Loaded: Playing " + songName + " Now!";
+                endMessage += "Song Loaded: Playing " + song + " Now!";
             } else {
-                endMessage += "Song Loaded: Added " + songName + " to Queue, position #" + position;
+                endMessage += "Song Loaded: Added " + song + " to Queue, position #" + position;
             }
             return endMessage;
         } catch (ExtractionException e) {

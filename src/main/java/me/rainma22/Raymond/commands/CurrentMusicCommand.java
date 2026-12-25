@@ -18,7 +18,7 @@ public class CurrentMusicCommand implements iCommand {
         if (handler == null) {
             return "No song is currently playing";
         }
-        var queue = handlerMap.get(guild).getSongQueue();
+        var queue = handler.getSongQueue();
         var song = queue.poll();
         if (song == null) {
             return "No song is currently playing";

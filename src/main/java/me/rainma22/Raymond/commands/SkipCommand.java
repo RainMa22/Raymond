@@ -1,11 +1,11 @@
 package me.rainma22.Raymond.commands;
 
 import me.rainma22.Raymond.QueuedMusicHandler;
+import me.rainma22.Raymond.extraction.Song;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.channel.middleman.MessageChannel;
 import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
 
-import java.net.URL;
 import java.util.Map;
 
 public class SkipCommand implements iCommand{
@@ -28,7 +28,7 @@ public class SkipCommand implements iCommand{
         if (handler == null) {
             return "No Song Playing!";
         }
-        URL nextSong = handler.loadNextSong();
+        Song nextSong = handler.loadNextSong();
         if (nextSong == null) {
             return "No More Songs in Queue!";
         } else {
