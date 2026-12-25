@@ -1,9 +1,10 @@
 package me.rainma22.Raymond;
 
 import me.rainma22.Raymond.commands.*;
+import me.rainma22.Raymond.helper.MemberPlaylist;
+import me.rainma22.Raymond.helper.SkipCondition;
 import me.rainma22.Raymond.llm.MusicToolsChattable;
 import net.dv8tion.jda.api.entities.Guild;
-import net.dv8tion.jda.api.entities.Message;
 import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
 import net.dv8tion.jda.api.events.message.react.MessageReactionAddEvent;
 import net.dv8tion.jda.api.hooks.ListenerAdapter;
@@ -19,14 +20,14 @@ public class MusicBot extends ListenerAdapter {
     private Map<String, iCommand> supportedCommands = new LinkedMap<>();
     private Map<Guild, QueuedMusicHandler> handlerMap = new HashMap<>();
     private Map<Guild, MusicToolsChattable> chatBotMap = new HashMap<>();
-    private LRUMap<Message, Consumer<MessageReactionAddEvent>> messageReactionMap = new LRUMap<>(32);
-    // private LRUMap<Message, Consumer<MessageReactionAddEvent>> messageReactionMap = new LRUMap<>(32);
+    private LRUMap<Long, Consumer<MessageReactionAddEvent>> messageReactionMap = new LRUMap<>(32);
+    private LRUMap<MemberPlaylist, SkipCondition> playlistPaginations = new LRUMap<>(64);
 
     private ChatCommand chatCommand = new ChatCommand(handlerMap, chatBotMap);
 
     public MusicBot() {
         super();
-        supportedCommands.put("!play", new PlayCommand(handlerMap));
+        supportedCommands.put("!play", new PlayCommand(handlerMap, messageReactionMap, playlistPaginations));
         supportedCommands.put("!playing", new CurrentMusicCommand(handlerMap));
         supportedCommands.put("!queue", new getQueueCommand(handlerMap));
         supportedCommands.put("!skip", new SkipCommand(handlerMap));
@@ -54,6 +55,7 @@ public class MusicBot extends ListenerAdapter {
         if (event.getMessage().getMentions().isMentioned(event.getJDA().getSelfUser())) {
             String[] cmds = ("!chat " + userContent).split(" ");
             chatCommand.accept(event, cmds);
+            return;
         }
         if (!userContent.startsWith("!"))
             return;
@@ -66,9 +68,7 @@ public class MusicBot extends ListenerAdapter {
 
     @Override
     public void onMessageReactionAdd(MessageReactionAddEvent event) {
-        // TODO Auto-generated method stub
-        super.onMessageReactionAdd(event);
+        messageReactionMap.get(event.getMessageIdLong()).accept(event);
     }
 
-    
 }
