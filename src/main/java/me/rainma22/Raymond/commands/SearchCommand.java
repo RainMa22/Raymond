@@ -1,13 +1,8 @@
 package me.rainma22.Raymond.commands;
 
-import java.util.List;
-import java.util.StringJoiner;
-
 import org.apache.commons.lang3.ArrayUtils;
 
-import me.rainma22.Raymond.extraction.SongOrPlaylist;
 import me.rainma22.Raymond.helper.ToolResponse;
-import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.Member;
 import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
 

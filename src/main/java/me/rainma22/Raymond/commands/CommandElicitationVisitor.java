@@ -12,8 +12,7 @@ import net.dv8tion.jda.api.entities.Message;
 import net.dv8tion.jda.api.exceptions.PermissionException;
 
 public class CommandElicitationVisitor implements ElicitationVisitor<String, Void> {
-    private static final String INSUFFICIENT_PERMISSION_STRING =
-            "Insufficent permission when trying to edit reaction poll. Please re-add Raymond for the best experience!";
+    private static final String INSUFFICIENT_PERMISSION_STRING = "Insufficent permission when trying to edit reaction poll. Please re-add Raymond for the best experience!";
 
     private final CommandExecutor commandExecutor;
     private final Message message;
@@ -123,7 +122,8 @@ public class CommandElicitationVisitor implements ElicitationVisitor<String, Voi
             message.editMessage(response).queue();
             message.clearReactions().queue(v -> loadNext.run(), e -> loadNext.run());
         } catch (PermissionException e) {
-            message.reply(String.join("\n\n", response, INSUFFICIENT_PERMISSION_STRING)).queue();
+            message.reply(String.join("\n\n", response, INSUFFICIENT_PERMISSION_STRING))
+                    .setSuppressEmbeds(true).queue();
             loadNext.run();
         }
     }
