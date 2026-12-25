@@ -1,5 +1,6 @@
 package me.rainma22.Raymond.commands;
 
+import me.rainma22.Raymond.Utils.URIUtils;
 import me.rainma22.Raymond.helper.ToolResponse;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.Member;
@@ -20,6 +21,10 @@ public class PlayCommand implements iCommand {
         if (cmds.length < 2) {
             msgChannel.sendMessage(String.join("\n", "No URL found!",
                     getDescription())).queue();
+            return;
+        }
+        if (!URIUtils.isAbsoluteURI(cmds[1])) {
+            new SearchCommand(commandExecutor).accept(event, cmds);
             return;
         }
         Member member = event.getMember();
