@@ -6,6 +6,7 @@ import org.apache.commons.lang3.ArrayUtils;
 
 import me.rainma22.Raymond.llm.MemoryChatBot;
 import me.rainma22.Raymond.llm.MusicToolsChattable;
+import me.rainma22.Raymond.llm.tools.DiscordTools;
 import me.rainma22.Raymond.llm.tools.MusicTools;
 import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
 
@@ -30,6 +31,7 @@ public final class ChatCommand implements iCommand {
         if (chatBot == null) {
             var bot = new MemoryChatBot(guild);
             bot.setMusicTools(new MusicTools(guild, commandExecutor.getMusicPlayer(), commandExecutor.getMusicFinder()));
+            bot.setDiscordTools(new DiscordTools(guild));
             chatBot = bot;
             commandExecutor.addChatBot(guild, chatBot);
         }

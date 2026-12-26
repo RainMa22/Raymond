@@ -16,7 +16,6 @@ import net.dv8tion.jda.api.entities.Guild;
  * - the most recent N messages (short term memory)
  * - the tools allowed for the bot to use
  */
-// TODO: support of Guild roles, etc.
 public class DBBotMemory extends AbstractBotMemory {
     private Guild guild;
     private int nMessages = 32;
