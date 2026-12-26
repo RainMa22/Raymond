@@ -3,6 +3,7 @@ package me.rainma22.raymond.slashcommands;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 import me.rainma22.raymond.commands.CommandExecutor;
 import me.rainma22.raymond.elicitation.BinaryElicitation;
@@ -45,15 +46,17 @@ public class SlashElicitationVisitor implements ElicitationVisitor<String, Void>
         String noId = token + ":no";
         List<String> allIds = List.of(yesId, noId);
 
-        commandExecutor.addButtonCallback(yesId, event ->
-                handleButtonClick(event, allIds, elicitation.apply(true)));
-        commandExecutor.addButtonCallback(noId, event ->
-                handleButtonClick(event, allIds, elicitation.apply(false)));
+        commandExecutor.addButtonCallback(yesId,
+                event -> handleButtonClick(event, allIds, () -> elicitation.apply(true)));
+        commandExecutor.addButtonCallback(noId,
+                event -> handleButtonClick(event, allIds, () -> elicitation.apply(false)));
 
         ActionRow row = ActionRow.of(
-                Button.success(yesId, "Yes").withEmoji(Emojis.CHECK),
-                Button.danger(noId, "No").withEmoji(Emojis.CANCEL));
-        hook.editOriginal(initialMessage).setComponents(row).queue();
+                Button.success(yesId, Emojis.CHECK),
+                Button.danger(noId, Emojis.CANCEL));
+        hook.editOriginal(initialMessage)
+                .setSuppressEmbeds(true)
+                .setComponents(row).queue();
         return null;
     }
 
@@ -71,11 +74,13 @@ public class SlashElicitationVisitor implements ElicitationVisitor<String, Void>
             int index = i;
             String id = token + ":opt:" + i;
             allIds.add(id);
-            buttons.add(Button.primary(id, String.valueOf(i + 1)).withEmoji(Emojis.ByNumber.get(i + 1)));
-            commandExecutor.addButtonCallback(id, event ->
-                    handleButtonClick(event, allIds, elicitation.apply(index)));
+            buttons.add(Button.secondary(id, String.valueOf(i + 1)));
+            commandExecutor.addButtonCallback(id,
+                    event -> handleButtonClick(event, allIds, () -> elicitation.apply(index)));
         }
-        hook.editOriginal(initialMessage).setComponents(ActionRow.of(buttons)).queue();
+        hook.editOriginal(initialMessage)
+                .setSuppressEmbeds(true)
+                .setComponents(ActionRow.partitionOf(buttons)).queue();
         return null;
     }
 
@@ -90,65 +95,72 @@ public class SlashElicitationVisitor implements ElicitationVisitor<String, Void>
         }
         String token = UUID.randomUUID().toString();
         List<String> allIds = new ArrayList<>();
-        List<ActionRow> rows = new ArrayList<>();
+        List<Button> optionButtons = new ArrayList<>();
 
         if (optionCount > 0) {
-            List<Button> optionButtons = new ArrayList<>();
             for (int i = 0; i < optionCount; i++) {
                 int index = i;
                 String id = token + ":opt:" + i;
                 allIds.add(id);
-                optionButtons.add(Button.primary(id, String.valueOf(i + 1)).withEmoji(Emojis.ByNumber.get(i + 1)));
-                commandExecutor.addButtonCallback(id, event ->
-                        handleButtonClick(event, allIds, elicitation.apply(index)));
+                optionButtons.add(Button.secondary(id, String.valueOf(i + 1)));
+                commandExecutor.addButtonCallback(id,
+                        event -> handleButtonClick(event, allIds,
+                                () -> elicitation.apply(index)));
             }
-            rows.add(ActionRow.of(optionButtons));
         }
 
         List<Button> navButtons = new ArrayList<>();
         if (hasPrev) {
             String prevId = token + ":prev";
             allIds.add(prevId);
-            navButtons.add(Button.secondary(prevId, "Prev").withEmoji(Emojis.LEFT));
-            commandExecutor.addButtonCallback(prevId, event ->
-                    handleButtonClick(event, allIds, elicitation.apply(elicitation.getPreviousPageIndex())));
+            navButtons.add(Button.primary(prevId, Emojis.LEFT));
+            commandExecutor.addButtonCallback(prevId,
+                    event -> handleButtonClick(event, allIds,
+                            () -> elicitation.apply(elicitation.getPreviousPageIndex())));
         }
         if (hasNext) {
             String nextId = token + ":next";
             allIds.add(nextId);
-            navButtons.add(Button.secondary(nextId, "Next").withEmoji(Emojis.RIGHT));
-            commandExecutor.addButtonCallback(nextId, event ->
-                    handleButtonClick(event, allIds, elicitation.apply(elicitation.getNextPageIndex())));
+            navButtons.add(Button.primary(nextId, Emojis.RIGHT));
+            commandExecutor.addButtonCallback(nextId,
+                    event -> handleButtonClick(event, allIds, () -> elicitation.apply(elicitation.getNextPageIndex())));
         }
         if (!navButtons.isEmpty()) {
-            rows.add(ActionRow.of(navButtons));
+            optionButtons.addAll(navButtons);
         }
 
-        hook.editOriginal(initialMessage).setComponents(rows).queue();
+        hook.editOriginal(initialMessage)
+                .setSuppressEmbeds(true)
+                .setComponents(ActionRow.partitionOf(optionButtons)).queue();
         return null;
     }
 
     private void handleButtonClick(
-            ButtonInteractionEvent event, List<String> allIds, ElicitationResult<String> result) {
+            ButtonInteractionEvent event, List<String> allIds, Supplier<ElicitationResult<String>> resultThunk) {
         if (member != null && !member.equals(event.getMember())) {
             event.reply("Only the user who ran this command can interact with it.").setEphemeral(true).queue();
             return;
         }
-        for (String id : allIds) {
-            commandExecutor.removeButtonCallback(id);
-        }
-        if (result == null) {
-            event.editMessage(initialMessage).setComponents().queue();
-            return;
-        }
-        String response = result.getValue();
-        if (!result.isFinal() && result instanceof ElicitationIntermediate<String> intermediate
-                && intermediate.getNextElicitation() != null) {
-            event.deferEdit().queue(ignored ->
-                    intermediate.getNextElicitation().accept(
-                            new SlashElicitationVisitor(commandExecutor, hook, member, response)));
-        } else {
-            event.editMessage(response).setComponents().queue();
-        }
+        event.deferReply(true).queue(btnHook -> {
+            for (String id : allIds) {
+                commandExecutor.removeButtonCallback(id);
+            }
+            ElicitationResult<String> result;
+            if (resultThunk == null || (result = resultThunk.get()) == null) {
+                hook.editOriginal(initialMessage).setSuppressEmbeds(true).setComponents().queue();
+                btnHook.editOriginal("Null results. Please report this the developer!").queue();
+                return;
+            }
+            String response = result.getValue();
+            if (!result.isFinal() && result instanceof ElicitationIntermediate<String> intermediate
+                    && intermediate.getNextElicitation() != null) {
+                intermediate.getNextElicitation().accept(
+                        new SlashElicitationVisitor(commandExecutor, hook, member, response));
+                btnHook.deleteOriginal().queue();
+            } else {
+                hook.editOriginal(response).setSuppressEmbeds(true).setComponents().queue();
+                btnHook.deleteOriginal().queue();
+            }
+        });
     }
 }

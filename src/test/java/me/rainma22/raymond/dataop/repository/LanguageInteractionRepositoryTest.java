@@ -5,7 +5,6 @@ import dev.langchain4j.data.message.ChatMessage;
 import dev.langchain4j.data.message.UserMessage;
 import me.rainma22.raymond.dataop.model.MemoryModel;
 import me.rainma22.raymond.dataop.model.MessageModel;
-import me.rainma22.raymond.dataop.repository.LanguageInteractionRepository;
 import me.rainma22.raymond.options.DBOptions;
 
 import org.junit.jupiter.api.Test;

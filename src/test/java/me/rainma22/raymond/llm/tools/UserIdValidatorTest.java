@@ -2,8 +2,6 @@ package me.rainma22.raymond.llm.tools;
 
 import org.junit.jupiter.api.Test;
 
-import me.rainma22.raymond.llm.tools.UserIdValidator;
-
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

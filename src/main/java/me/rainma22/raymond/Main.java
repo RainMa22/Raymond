@@ -1,7 +1,6 @@
 package me.rainma22.raymond;
 
 import club.minnced.discord.jdave.interop.JDaveSessionFactory;
-import me.rainma22.raymond.commands.CommandExecutor;
 import me.rainma22.raymond.dataprovider.ffmpeginstance.FFmpegInstance;
 import me.rainma22.raymond.options.GlobalOptions;
 import net.dv8tion.jda.api.JDA;

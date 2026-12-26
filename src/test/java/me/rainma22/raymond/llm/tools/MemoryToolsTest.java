@@ -2,7 +2,6 @@ package me.rainma22.raymond.llm.tools;
 
 import dev.langchain4j.data.message.ChatMessage;
 import me.rainma22.raymond.llm.memory.AbstractBotMemory;
-import me.rainma22.raymond.llm.tools.MemoryTools;
 
 import org.junit.jupiter.api.Test;
 

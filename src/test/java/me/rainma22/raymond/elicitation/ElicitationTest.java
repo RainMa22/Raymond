@@ -2,14 +2,6 @@ package me.rainma22.raymond.elicitation;
 
 import org.junit.jupiter.api.Test;
 
-import me.rainma22.raymond.elicitation.BinaryElicitation;
-import me.rainma22.raymond.elicitation.ElicitationFinalResult;
-import me.rainma22.raymond.elicitation.ElicitationIntermediate;
-import me.rainma22.raymond.elicitation.ElicitationResult;
-import me.rainma22.raymond.elicitation.ElicitationVisitor;
-import me.rainma22.raymond.elicitation.NumberedOptionElicitation;
-import me.rainma22.raymond.elicitation.PagedNumberedOptionElicitation;
-
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

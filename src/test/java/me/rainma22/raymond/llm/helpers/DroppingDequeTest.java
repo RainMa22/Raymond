@@ -2,8 +2,6 @@ package me.rainma22.raymond.llm.helpers;
 
 import org.junit.jupiter.api.Test;
 
-import me.rainma22.raymond.llm.helpers.DroppingDeque;
-
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

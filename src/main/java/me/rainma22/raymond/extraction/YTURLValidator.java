@@ -58,12 +58,13 @@ public class YTURLValidator {
             var service = NewPipe.getService("YouTube");
             var extractor = service.getPlaylistExtractor(
                     YOUTUBE_PLAYLIST_URL + playlist_id);
+            extractor.fetchPage();
             var playlistType = extractor.getPlaylistType();
             if (!PlaylistType.NORMAL.equals(playlistType)) {
                 issues.add("Unsupported Playlist type: " + playlistType.toString());
             }
             return issues;
-        } catch (ExtractionException | ParsingException e) {
+        } catch (ExtractionException | ParsingException | IOException e) {
             ByteArrayOutputStream bos = new ByteArrayOutputStream();
             PrintStream ps = new PrintStream(bos);
             e.printStackTrace(ps);
