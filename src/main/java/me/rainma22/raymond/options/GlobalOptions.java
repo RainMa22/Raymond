@@ -7,7 +7,6 @@ import org.json.JSONPropertyName;
 
 import java.io.IOException;
 import java.nio.file.Files;
-import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 
 public class GlobalOptions {
@@ -21,6 +20,7 @@ public class GlobalOptions {
     private String preferred_encoding_in = "opus";
     private Double preferred_bitrate_kbs_in = 64.0;
     private LLMOptions llm = new LLMOptions();
+    private CachingOptions internalCaching = new CachingOptions();
 
     public GlobalOptions() {
     }
@@ -121,12 +121,21 @@ public class GlobalOptions {
         Files.writeString(filePath, new JSONObject(this).toString(4));
     }
 
+    public CachingOptions getInternalCaching() {
+        return internalCaching;
+    }
+
+    public void setInternalCaching(CachingOptions caching) {
+        this.internalCaching = caching;
+    }
+
     @JSONPropertyIgnore
     private static GlobalOptions loadFromFile(Path filePath) throws IOException {
         try {
             return JSONObject.fromJson(Files.readString(filePath), GlobalOptions.class);
         } catch (JSONException ex) {
-            throw new IOException("Error when parsing JSON, try backing up the old config and regenerating a new one.", ex);
+            throw new IOException("Error when parsing JSON, try backing up the old config and regenerating a new one.",
+                    ex);
         }
     }
 

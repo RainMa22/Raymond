@@ -7,6 +7,9 @@ import org.schabi.newpipe.extractor.downloader.Request;
 import org.schabi.newpipe.extractor.downloader.Response;
 import org.schabi.newpipe.extractor.exceptions.ReCaptchaException;
 
+import me.rainma22.raymond.options.CachingOptions;
+import me.rainma22.raymond.options.GlobalOptions;
+
 import java.io.IOException;
 import java.io.UnsupportedEncodingException;
 import java.net.*;
@@ -23,7 +26,8 @@ public class DownloaderImpl extends Downloader {
     private record CachedRecord(Instant expiresOn, Response response) {
     }
 
-    private LRUMap<Request, CachedRecord> cache = new LRUMap<>(16);
+    private final CachingOptions cachingOptions = GlobalOptions.getGlobalOptions().getInternalCaching();
+    private LRUMap<Request, CachedRecord> cache = new LRUMap<>(cachingOptions.getDownloaderCache());
     private HttpClient client;
 
     private static final String USER_AGENT = "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0";

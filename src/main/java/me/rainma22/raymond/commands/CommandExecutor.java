@@ -13,10 +13,11 @@ import org.apache.commons.collections4.map.LinkedMap;
 import me.rainma22.raymond.MusicFinder;
 import me.rainma22.raymond.MusicPlayer;
 import me.rainma22.raymond.QueuedMusicHandler;
-import me.rainma22.raymond.helper.GuildQuery;
 import me.rainma22.raymond.helper.MemberPlaylist;
 import me.rainma22.raymond.helper.SkipCondition;
 import me.rainma22.raymond.llm.MusicToolsChattable;
+import me.rainma22.raymond.options.CachingOptions;
+import me.rainma22.raymond.options.GlobalOptions;
 import me.rainma22.raymond.slashcommands.*;
 
 import java.util.HashMap;
@@ -28,10 +29,10 @@ public class CommandExecutor {
     private final Map<String, iSlashCommand> supportedSlashCommands = new LinkedMap<>();
     private final Map<Guild, QueuedMusicHandler> handlerMap = new HashMap<>();
     private final Map<Guild, MusicToolsChattable> chatBotMap = new HashMap<>();
-    private final LRUMap<Long, Consumer<MessageReactionAddEvent>> messageReactionMap = new LRUMap<>(32);
-    private final LRUMap<String, Consumer<ButtonInteractionEvent>> buttonCallbackMap = new LRUMap<>(64);
-    private final LRUMap<MemberPlaylist, SkipCondition> playlistPaginations = new LRUMap<>(64);
-    private final LRUMap<GuildQuery, SkipCondition> queryPagination = new LRUMap<>(32);
+    private final CachingOptions cachingOptions = GlobalOptions.getGlobalOptions().getInternalCaching();
+    private final LRUMap<Long, Consumer<MessageReactionAddEvent>> messageReactionMap = new LRUMap<>(cachingOptions.getMessageReactions());
+    private final LRUMap<String, Consumer<ButtonInteractionEvent>> buttonCallbackMap = new LRUMap<>(cachingOptions.getButtonCallbacks());
+    private final LRUMap<MemberPlaylist, SkipCondition> playlistPaginations = new LRUMap<>(cachingOptions.getPlaylistPaginations());
     private final MusicPlayer musicPlayer = new MusicPlayer(this);
     private final MusicFinder musicFinder = new MusicFinder(this);
     private final ChatCommand chatCommand = new ChatCommand(this);
@@ -167,17 +168,5 @@ public class CommandExecutor {
 
     public SkipCondition removePlaylistPagination(MemberPlaylist memberPlaylist) {
         return playlistPaginations.remove(memberPlaylist);
-    }
-
-    public void addQueryPagination(GuildQuery guildQuery, SkipCondition skipCondition) {
-        queryPagination.put(guildQuery, skipCondition);
-    }
-
-    public SkipCondition getQueryPagination(GuildQuery guildQuery) {
-        return queryPagination.get(guildQuery);
-    }
-
-    public SkipCondition removeQueryPagination(GuildQuery guildQuery) {
-        return queryPagination.remove(guildQuery);
     }
 }
