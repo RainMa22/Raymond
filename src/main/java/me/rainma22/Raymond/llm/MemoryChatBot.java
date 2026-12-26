@@ -16,6 +16,7 @@ import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.chat.request.ChatRequest;
 import me.rainma22.Raymond.llm.memory.AbstractBotMemory;
 import me.rainma22.Raymond.llm.memory.DBBotMemory;
+import me.rainma22.Raymond.llm.tools.DiscordTools;
 import me.rainma22.Raymond.llm.tools.MemoryTools;
 import me.rainma22.Raymond.llm.tools.MusicTools;
 import me.rainma22.Raymond.options.GlobalOptions;
@@ -31,9 +32,14 @@ public class MemoryChatBot implements MusicToolsChattable {
     private boolean enabled = (MODEL != null);
     private MemoryTools personalityTools;
     private MusicTools musicTools = null;
+    private DiscordTools discordTools = null;
 
     public MusicTools getMusicTools() {
         return musicTools;
+    }
+
+    public DiscordTools getDiscordTools() {
+        return discordTools;
     }
 
     public void refreshToolSpecs() {
@@ -44,6 +50,19 @@ public class MemoryChatBot implements MusicToolsChattable {
         if (musicTools != null) {
             toolSpecs.addAll(ToolSpecifications.toolSpecificationsFrom(musicTools));
         }
+        if (discordTools != null) {
+            toolSpecs.addAll(ToolSpecifications.toolSpecificationsFrom(discordTools));
+        }
+    }
+
+    public void setDiscordTools(DiscordTools discordTools) {
+        this.discordTools = discordTools;
+        if (discordTools == null) {
+            toolMap.remove("getEffectiveName");
+        } else {
+            toolMap.put("getEffectiveName", wrap(discordTools::getEffectiveNameJson));
+        }
+        refreshToolSpecs();
     }
 
     public void setMusicTools(MusicTools musicTools) {
@@ -74,12 +93,16 @@ public class MemoryChatBot implements MusicToolsChattable {
     private Map<String, Function<String, List<Content>>> toolMap = new HashMap<>();
 
     public MemoryChatBot(Guild guild) {
-        this(new DBBotMemory(guild));
+        this(new DBBotMemory(guild), guild);
     }
 
     public MemoryChatBot(AbstractBotMemory memory) {
+        this(memory, null);
+    }
+
+    public MemoryChatBot(AbstractBotMemory memory, Guild guild) {
         this.memory = memory;
-        personalityTools = MemoryTools.from(memory);
+        personalityTools = MemoryTools.from(memory, guild);
         this.refreshToolSpecs();
         toolMap.put("updateMemory", wrap(personalityTools::updateMemoryJson));
         toolMap.put("addMemory", wrap(personalityTools::addMemoryJson));
