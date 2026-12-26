@@ -12,6 +12,7 @@ import java.util.Optional;
 import org.schabi.newpipe.extractor.NewPipe;
 import org.schabi.newpipe.extractor.ServiceList;
 import org.schabi.newpipe.extractor.exceptions.ExtractionException;
+import org.schabi.newpipe.extractor.playlist.PlaylistInfo.PlaylistType;
 import org.schabi.newpipe.extractor.services.youtube.extractors.YoutubeStreamExtractor;
 import org.schabi.newpipe.extractor.stream.ContentAvailability;
 
@@ -57,18 +58,10 @@ public class YTURLValidator {
             var service = NewPipe.getService("YouTube");
             var extractor = service.getPlaylistExtractor(
                     YOUTUBE_PLAYLIST_URL + playlist_id);
-            // if
-            // (extractor.getContentAvailability().equals(ContentAvailability.MEMBERSHIP))
-            // issues.add("Membership only content");
-            // else if (extractor.getContentAvailability().equals(ContentAvailability.PAID))
-            // issues.add("Paid content");
-            // else if
-            // (extractor.getContentAvailability().equals(ContentAvailability.UPCOMING))
-            // issues.add("Upcoming content");
-            // else if
-            // (extractor.getContentAvailability().equals(ContentAvailability.UNKNOWN))
-            // issues.add("Unknown content");
-
+            var playlistType = extractor.getPlaylistType();
+            if (!PlaylistType.NORMAL.equals(playlistType)) {
+                issues.add("Unsupported Playlist type: " + playlistType.toString());
+            }
             return issues;
         } catch (ExtractionException | ParsingException e) {
             ByteArrayOutputStream bos = new ByteArrayOutputStream();
