@@ -6,15 +6,15 @@ import dev.langchain4j.agent.tool.P;
 import dev.langchain4j.agent.tool.Tool;
 import me.rainma22.Raymond.llm.memory.AbstractBotMemory;
 
-public class DecriptionTools {
+public class MemoryTools {
     AbstractBotMemory memories;
 
-    private DecriptionTools(AbstractBotMemory memory) {
+    private MemoryTools(AbstractBotMemory memory) {
         memories = memory;
     }
 
-    public static DecriptionTools from(AbstractBotMemory memory) {
-        return new DecriptionTools(memory);
+    public static MemoryTools from(AbstractBotMemory memory) {
+        return new MemoryTools(memory);
     }
 
     public void updateMemoryJson(JSONObject json) {

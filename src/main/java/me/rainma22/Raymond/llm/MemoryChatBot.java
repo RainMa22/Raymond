@@ -16,7 +16,7 @@ import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.chat.request.ChatRequest;
 import me.rainma22.Raymond.llm.memory.AbstractBotMemory;
 import me.rainma22.Raymond.llm.memory.DBBotMemory;
-import me.rainma22.Raymond.llm.tools.DecriptionTools;
+import me.rainma22.Raymond.llm.tools.MemoryTools;
 import me.rainma22.Raymond.llm.tools.MusicTools;
 import me.rainma22.Raymond.options.GlobalOptions;
 import net.dv8tion.jda.api.entities.Guild;
@@ -29,7 +29,7 @@ public class MemoryChatBot implements MusicToolsChattable {
     private final ChatModel MODEL = new ModelSelector().getModel(globalOptions.getLLM()).orElse(null);
 
     private boolean enabled = (MODEL != null);
-    private DecriptionTools personalityTools;
+    private MemoryTools personalityTools;
     private MusicTools musicTools = null;
 
     public MusicTools getMusicTools() {
@@ -79,7 +79,7 @@ public class MemoryChatBot implements MusicToolsChattable {
 
     public MemoryChatBot(AbstractBotMemory memory) {
         this.memory = memory;
-        personalityTools = DecriptionTools.from(memory);
+        personalityTools = MemoryTools.from(memory);
         this.refreshToolSpecs();
         toolMap.put("updateMemory", wrap(personalityTools::updateMemoryJson));
         toolMap.put("addMemory", wrap(personalityTools::addMemoryJson));
