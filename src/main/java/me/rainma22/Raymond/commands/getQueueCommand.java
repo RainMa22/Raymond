@@ -2,6 +2,8 @@ package me.rainma22.Raymond.commands;
 
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
+import net.dv8tion.jda.api.interactions.commands.build.CommandData;
+import net.dv8tion.jda.api.interactions.commands.build.Commands;
 
 public class getQueueCommand implements iCommand {
     private final CommandExecutor commandExecutor;
@@ -23,6 +25,11 @@ public class getQueueCommand implements iCommand {
     public String getDescription(String separator) {
         return String.join(separator, "Get the current music queue.",
                 "Usage: `!queue`");
+    }
+
+    @Override
+    public CommandData asSlashCommand() {
+        return Commands.slash("queue", getDescription("\0").split("\0")[0]);
     }
 
 }

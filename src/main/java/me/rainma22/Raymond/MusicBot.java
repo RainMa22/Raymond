@@ -1,17 +1,28 @@
 package me.rainma22.Raymond;
 
 import me.rainma22.Raymond.commands.CommandExecutor;
+import net.dv8tion.jda.api.events.interaction.command.SlashCommandInteractionEvent;
+import net.dv8tion.jda.api.events.interaction.component.ButtonInteractionEvent;
 import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
 import net.dv8tion.jda.api.events.message.react.MessageReactionAddEvent;
+import net.dv8tion.jda.api.events.session.ReadyEvent;
 import net.dv8tion.jda.api.hooks.ListenerAdapter;
 
 public class MusicBot extends ListenerAdapter {
-    private final CommandExecutor commandExecutor;
+    private CommandExecutor commandExecutor;
+
 
     public MusicBot() {
         super();
-        this.commandExecutor = new CommandExecutor();
     }
+    
+
+    @Override
+    public void onReady(ReadyEvent event) {
+        super.onReady(event);
+        commandExecutor = new CommandExecutor(event.getJDA());
+    }
+
 
     @Override
     public void onMessageReceived(MessageReceivedEvent event) {
@@ -31,5 +42,24 @@ public class MusicBot extends ListenerAdapter {
     public void onMessageReactionAdd(MessageReactionAddEvent event) {
         commandExecutor.handleReaction(event);
     }
+
+
+    @Override
+    public void onSlashCommandInteraction(SlashCommandInteractionEvent event) {
+        if (!event.isFromGuild() || commandExecutor == null) {
+            return;
+        }
+        commandExecutor.execute(event);
+    }
+
+    @Override
+    public void onButtonInteraction(ButtonInteractionEvent event) {
+        if (!event.isFromGuild() || commandExecutor == null) {
+            return;
+        }
+        commandExecutor.handleButton(event);
+    }
+    
+    
 
 }

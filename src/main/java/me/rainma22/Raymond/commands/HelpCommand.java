@@ -1,6 +1,8 @@
 package me.rainma22.Raymond.commands;
 
 import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
+import net.dv8tion.jda.api.interactions.commands.build.CommandData;
+import net.dv8tion.jda.api.interactions.commands.build.Commands;
 
 import java.util.Map;
 import java.util.StringJoiner;
@@ -27,6 +29,11 @@ public class HelpCommand implements iCommand{
     @Override
     public String getDescription(String separator) {
         return "Display this help message.";
+    }
+
+    @Override
+    public CommandData asSlashCommand() {
+        return Commands.slash("help", getDescription("\0").split("\0")[0]);
     }
 
     public Map<String, iCommand> getSupportedCommands() {

@@ -1,6 +1,8 @@
 package me.rainma22.Raymond.commands;
 
 import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
+import net.dv8tion.jda.api.interactions.commands.build.CommandData;
+import net.dv8tion.jda.api.interactions.commands.build.Commands;
 
 public class EverythingCommand implements iCommand{
     public void accept(MessageReceivedEvent event, String[] cmds){
@@ -12,5 +14,10 @@ public class EverythingCommand implements iCommand{
     @Override
     public String getDescription(String separator) {
         return "What does this do?";
+    }
+
+    @Override
+    public CommandData asSlashCommand() {
+        return Commands.slash("everything", getDescription("\0").split("\0")[0]);
     }
 }

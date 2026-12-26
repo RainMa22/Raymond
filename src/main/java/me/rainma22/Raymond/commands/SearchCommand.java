@@ -5,6 +5,9 @@ import org.apache.commons.lang3.ArrayUtils;
 import me.rainma22.Raymond.helper.ToolResponse;
 import net.dv8tion.jda.api.entities.Member;
 import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
+import net.dv8tion.jda.api.interactions.commands.OptionType;
+import net.dv8tion.jda.api.interactions.commands.build.CommandData;
+import net.dv8tion.jda.api.interactions.commands.build.Commands;
 
 public class SearchCommand implements iCommand {
     private final CommandExecutor commandExecutor;
@@ -36,6 +39,12 @@ public class SearchCommand implements iCommand {
     public String getDescription(String separator) {
         return String.join(separator, "Search for music",
                 "- Usage: `!search <query>`");
+    }
+
+    @Override
+    public CommandData asSlashCommand() {
+        return Commands.slash("search", getDescription("\0").split("\0")[0])
+                .addOption(OptionType.STRING, "query", "Search query for music", true);
     }
 
 }

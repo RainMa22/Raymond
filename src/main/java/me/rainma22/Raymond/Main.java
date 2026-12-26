@@ -1,12 +1,14 @@
 package me.rainma22.Raymond;
 
 import club.minnced.discord.jdave.interop.JDaveSessionFactory;
+import me.rainma22.Raymond.commands.CommandExecutor;
 import me.rainma22.Raymond.dataprovider.ffmpeginstance.FFmpegInstance;
 import me.rainma22.Raymond.options.GlobalOptions;
 import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.JDABuilder;
 import net.dv8tion.jda.api.audio.AudioModuleConfig;
 import net.dv8tion.jda.api.requests.GatewayIntent;
+
 import org.schabi.newpipe.extractor.NewPipe;
 import org.schabi.newpipe.extractor.localization.Localization;
 
@@ -27,9 +29,9 @@ public class Main {
                 globalOptions.getFFmpegPath());
 
         globalOptions.save();
-
         JDA api = JDABuilder.createDefault(BOT_TOKEN)
-                .enableIntents(GatewayIntent.MESSAGE_CONTENT)
+                // .enableIntents(GatewayIntent.MESSAGE_CONTENT)
+                .enableIntents(GatewayIntent.MESSAGE_CONTENT, GatewayIntent.GUILD_MESSAGE_REACTIONS,GatewayIntent.GUILD_MESSAGE_TYPING, GatewayIntent.GUILD_MESSAGE_POLLS)
                 .setAudioModuleConfig(
                         new AudioModuleConfig()
                                 .withDaveSessionFactory(new JDaveSessionFactory())

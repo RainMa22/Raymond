@@ -3,6 +3,8 @@ package me.rainma22.Raymond.commands;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.channel.middleman.MessageChannel;
 import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
+import net.dv8tion.jda.api.interactions.commands.build.CommandData;
+import net.dv8tion.jda.api.interactions.commands.build.Commands;
 
 public class SkipCommand implements iCommand{
     private final CommandExecutor commandExecutor;
@@ -26,5 +28,10 @@ public class SkipCommand implements iCommand{
     @Override
     public String getDescription(String separator) {
         return "Skips the current song.";
+    }
+
+    @Override
+    public CommandData asSlashCommand() {
+        return Commands.slash("skip", getDescription("\0").split("\0")[0]);
     }
 }

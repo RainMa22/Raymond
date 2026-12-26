@@ -5,6 +5,9 @@ import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.channel.concrete.TextChannel;
 import net.dv8tion.jda.api.entities.channel.unions.MessageChannelUnion;
 import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
+import net.dv8tion.jda.api.interactions.commands.OptionType;
+import net.dv8tion.jda.api.interactions.commands.build.CommandData;
+import net.dv8tion.jda.api.interactions.commands.build.Commands;
 
 public class VolumeCommand implements iCommand{
     private final CommandExecutor commandExecutor;
@@ -45,6 +48,12 @@ public class VolumeCommand implements iCommand{
     @Override
     public String getDescription(String separator) {
         return String.join(separator, "Sets the volume of the bot.", USAGE_MSG);
+    }
+
+    @Override
+    public CommandData asSlashCommand() {
+        return Commands.slash("volume", getDescription("\0").split("\0")[0])
+                .addOption(OptionType.NUMBER, "volume", "Desired volume percentage (0-150)", false);
     }
 
 }

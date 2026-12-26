@@ -9,6 +9,9 @@ import me.rainma22.Raymond.llm.MusicToolsChattable;
 import me.rainma22.Raymond.llm.tools.DiscordTools;
 import me.rainma22.Raymond.llm.tools.MusicTools;
 import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
+import net.dv8tion.jda.api.interactions.commands.OptionType;
+import net.dv8tion.jda.api.interactions.commands.build.CommandData;
+import net.dv8tion.jda.api.interactions.commands.build.Commands;
 
 public final class ChatCommand implements iCommand {
     private final CommandExecutor commandExecutor;
@@ -30,7 +33,8 @@ public final class ChatCommand implements iCommand {
         MusicToolsChattable chatBot = commandExecutor.getChatBot(guild);
         if (chatBot == null) {
             var bot = new MemoryChatBot(guild);
-            bot.setMusicTools(new MusicTools(guild, commandExecutor.getMusicPlayer(), commandExecutor.getMusicFinder()));
+            bot.setMusicTools(
+                    new MusicTools(guild, commandExecutor.getMusicPlayer(), commandExecutor.getMusicFinder()));
             bot.setDiscordTools(new DiscordTools(guild));
             chatBot = bot;
             commandExecutor.addChatBot(guild, chatBot);
@@ -64,5 +68,11 @@ public final class ChatCommand implements iCommand {
         return String.join(separator, "Chat with an LLM",
                 "- Usage: `!chat <msg>`",
                 "(Note: the server needs to be configured with LLM access to use this command)");
+    }
+
+    @Override
+    public CommandData asSlashCommand() {
+        return Commands.slash("chat", getDescription("\0").split("\0")[0])
+                .addOption(OptionType.STRING, "message", "message to send to the llm");
     }
 }
