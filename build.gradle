@@ -14,7 +14,7 @@ String langchain4jVer = "1.25.0"
 
 repositories {
     mavenCentral()
-    maven { url "https://jitpack.io" }
+    maven { url = "https://jitpack.io" }
 }
 
 dependencies {
