@@ -7,6 +7,7 @@ import me.rainma22.raymond.llm.MemoryChatBot;
 import me.rainma22.raymond.llm.MusicToolsChattable;
 import me.rainma22.raymond.llm.tools.DiscordTools;
 import me.rainma22.raymond.llm.tools.MusicTools;
+import me.rainma22.raymond.utils.PersonaNormalizer;
 import net.dv8tion.jda.api.events.interaction.command.SlashCommandInteractionEvent;
 import net.dv8tion.jda.api.interactions.commands.OptionMapping;
 import net.dv8tion.jda.api.interactions.commands.OptionType;
@@ -44,19 +45,11 @@ public class ChatSlashCommand implements iSlashCommand {
                 commandExecutor.addChatBot(guild, chatBot);
             }
 
-            var roles = guild.getSelfMember().getRoles();
             String response;
             synchronized (chatBot) {
                 chatBot.getMusicTools().setContext(author, channel);
                 String authorString = MessageFormat.format("({0})", author.getAsMention());
-                String content = userContent.replace(selfUser.getAsMention(), "@Raymond");
-                var botRole = guild.getRoleByBot(selfUser);
-                if (botRole != null) {
-                    content = content.replace(botRole.getAsMention(), "@Raymond");
-                }
-                for (var role : roles) {
-                    content = content.replace(role.getAsMention(), "@Raymond");
-                }
+                String content = PersonaNormalizer.normalize(userContent, guild, selfUser);
                 content = String.join(": ", authorString, content);
                 response = chatBot.chat(content);
             }

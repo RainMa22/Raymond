@@ -8,8 +8,9 @@ public class LLMOptions {
     private String api_key = "not enabled";
     private String model = "not enabled";
     private String effort = "none";
-    private DBOptions memory = new DBOptions();
+    private String personaFileLocation = "./settings/personaOptions.json";
 
+    private DBOptions memory = new DBOptions();
 
     public LLMOptions() {
     }
@@ -50,13 +51,20 @@ public class LLMOptions {
         this.model = model;
     }
 
-
     public String getEffort() {
         return effort;
     }
 
     public void setEffort(String effort) {
         this.effort = effort;
+    }
+
+    public String getPersonaFileLocation() {
+        return personaFileLocation;
+    }
+
+    public void setPersonaFileLocation(String personaFileLocation) {
+        this.personaFileLocation = personaFileLocation;
     }
 
     @JSONPropertyName("memory")

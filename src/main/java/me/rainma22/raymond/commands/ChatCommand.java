@@ -8,6 +8,7 @@ import me.rainma22.raymond.llm.MemoryChatBot;
 import me.rainma22.raymond.llm.MusicToolsChattable;
 import me.rainma22.raymond.llm.tools.DiscordTools;
 import me.rainma22.raymond.llm.tools.MusicTools;
+import me.rainma22.raymond.utils.PersonaNormalizer;
 import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
 import net.dv8tion.jda.api.interactions.commands.OptionType;
 import net.dv8tion.jda.api.interactions.commands.build.CommandData;
@@ -40,16 +41,11 @@ public final class ChatCommand implements iCommand {
             commandExecutor.addChatBot(guild, chatBot);
         }
 
-        var roles = guild.getSelfMember().getRoles();
         String response = "No Response for bot";
         synchronized (chatBot) {
             chatBot.getMusicTools().setContext(author, channel);
             String authorString = MessageFormat.format("({0})", author.getAsMention());
-            String content = userContent.replace(selfUser.getAsMention(), "@Raymond")
-                    .replace(guild.getRoleByBot(selfUser).getAsMention(), "@Raymond");
-            for (var role : roles) {
-                content = content.replace(role.getAsMention(), "@Raymond");
-            }
+            String content = PersonaNormalizer.normalize(userContent, guild, selfUser);
             content = String.join(": ", authorString, content);
             response = chatBot.chat(content);
         }

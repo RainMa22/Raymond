@@ -31,6 +31,7 @@ dependencies {
     implementation("dev.langchain4j:langchain4j:$langchain4jVer")
     implementation("dev.langchain4j:langchain4j-open-ai:$langchain4jVer")
     implementation("dev.langchain4j:langchain4j-google-ai-gemini:$langchain4jVer")
+    implementation("dev.langchain4j:langchain4j-anthropic:$langchain4jVer")
 
     // Compiled natives for libdave for the specified platform
     implementation("club.minnced:jdave-api:$jdaveVer")

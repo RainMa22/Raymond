@@ -2,6 +2,8 @@ package me.rainma22.raymond.llm;
 
 import java.util.Optional;
 
+import dev.langchain4j.model.anthropic.AnthropicChatModel;
+import dev.langchain4j.model.anthropic.AnthropicChatRequestParameters;
 import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.googleai.GeminiThinkingConfig;
 import dev.langchain4j.model.googleai.GoogleAiGeminiChatModel;
@@ -15,7 +17,7 @@ public class ModelSelector {
     private static final Debugger debug = Debugger.getInstance();
     public static final String OPENAI = "openai";
     public static final String GEMINI = "gemini";
-    // TOOD: public static final String ANTHROPIC = "anthropic";
+    public static final String ANTHROPIC = "anthropic";
 
     public Optional<ChatModel> getModel(LLMOptions options) {
         var baseUrl = options.getBaseUrl();
@@ -39,9 +41,25 @@ public class ModelSelector {
                         .apiKey(apiKey)
                         .baseUrl(baseUrl)
                         .thinkingConfig(GeminiThinkingConfig.builder()
-                            .thinkingLevel(effort)
-                        .build())
+                                .thinkingLevel(effort)
+                                .build())
                         .modelName(model)
+                        .build());
+            case ANTHROPIC:
+                String thinkingType = effort.equalsIgnoreCase("none") ? "disabled" : "enabled";
+                Integer reasoningTokens = switch (effort.toLowerCase()) {
+                    default -> thinkingType.equals("disabled") ? null : 2048;
+                    case "low" -> 1024;
+                    case "medium" -> 2048;
+                    case "high" -> 4096;
+                    case "xhigh" -> 8192;
+                    case "max" -> 65536;
+                };
+                return Optional.of(AnthropicChatModel.builder()
+                        .apiKey(apiKey)
+                        .baseUrl(baseUrl)
+                        .thinkingType(thinkingType)
+                        .thinkingBudgetTokens(reasoningTokens)
                         .build());
             default:
                 debug.log("Unknown LLM mode: " + mode + ", disabling LLM features.");
